@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menon Bearings Mind Web | Avalon Investments</title>
+<style>
+/* VOICE work: an analyst's map of one company, calm and exact, every figure sourced
+   IDEA an Apple-style spatial canvas: a living mind web you grab, fling and zoom, with a glass detail sheet
+   PICTURE the web itself: company core, branches, leaves, links that grow out of their parent
+   COLOUR white ground, graphite ink, one colour per vertical (v1 blue, v2 green, v3 orange, v4 purple), graphite for cross-cutting
+   TYPE system UI (SF on Apple devices), tight tracking on large type, near-zero on body
+   LAYOUT full-screen canvas under a translucent bar; detail sheet from the right on laptops, from the bottom on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0d);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--hair:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.14));--card:light-dark(#ffffff,#1c1c1e);--fill:light-dark(#f2f2f4,#2c2c2e);--dot:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.09));--mat:light-dark(rgba(255,255,255,.7),rgba(30,30,32,.68));--matx:light-dark(rgba(250,250,252,.82),rgba(28,28,30,.8));--v1:light-dark(#0066cc,#4aa3ff);--v2:light-dark(#178a4c,#3ddc84);--v3:light-dark(#d26400,#ff9f0a);--v4:light-dark(#8944ab,#bf5af2);--nx:light-dark(#48484a,#c7c7cc);--sh:light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(var(--dot) 1px,transparent 1.3px)}
+.stage.grabbing{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.links{position:absolute;left:0;top:0;overflow:visible;width:1px;height:1px;pointer-events:none}
+.links path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.n{position:absolute;left:0;top:0;width:max-content;border:0;padding:0;background:none;cursor:pointer;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.n.off{pointer-events:none}
+.n .in{display:block;transition:transform .12s ease-out,box-shadow .2s;border-radius:999px}
+.n:active .in{transform:scale(.96)}
+.panning .n:active .in{transform:none}
+.n:focus-visible{outline:none}
+.n:focus-visible .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c,var(--v1))}
+.lf .in{display:flex;align-items:center;gap:8px;max-width:180px;padding:9px 14px 9px 12px;background:var(--card);border:1px solid var(--hair);font-size:14px;line-height:1.25;font-weight:500;text-align:left;box-shadow:0 1px 2px var(--sh)}
+.lf .in i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.lf.sel .in{background:var(--c);color:var(--bg);border-color:transparent}
+.lf.sel .in i{background:var(--bg)}
+.l1 .in{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px 18px 12px 14px;background:var(--card);border:1.5px solid var(--c);border-radius:20px;text-align:left;box-shadow:0 2px 10px var(--sh)}
+.l1 .in i{grid-row:span 2;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.l1 b{font-size:16px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.l1 small{font-size:13px;color:var(--mut);white-space:nowrap}
+.l1.open .in,.l1.sel .in{background:var(--c);color:var(--bg)}
+.l1.open small,.l1.sel small{color:var(--bg);opacity:.85}
+.l1.open .in i,.l1.sel .in i{background:var(--bg)}
+.core .in{width:310px;padding:20px 22px;border-radius:26px;background:var(--ink);color:var(--bg);text-align:left;box-shadow:0 10px 30px var(--sh)}
+.core .h{display:block;margin:0;font-size:26px;line-height:1.05;letter-spacing:-.025em;font-weight:700}
+.core .dsc{display:block;margin:6px 0 14px;font-size:13px;line-height:1.35;opacity:.75}
+.mixl,.kf{text-align:left}.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.mix i{display:block}
+.mixl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;opacity:.9}
+.mixl span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.mixl span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent)}
+.kf b{display:block;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+.kf span{font-size:13px;opacity:.7}
+.core.sel .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink),0 10px 30px var(--sh)}
+.bar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--hair)}
+.brand{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink);text-decoration:none;white-space:nowrap}.bsep{width:1px;height:16px;background:var(--hair)}.bar h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.015em;margin-right:auto;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.seg{display:flex;padding:2px;border-radius:10px;background:var(--fill)}
+.seg button{border:0;background:none;padding:6px 12px;min-height:32px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--sh)}
+.seg button:active{transform:scale(.97)}
+.dock{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--hair);box-shadow:0 4px 16px var(--sh)}
+.dock button{width:44px;height:40px;border:0;border-radius:10px;background:none;font-size:20px;cursor:pointer}
+.dock button.t{width:auto;padding:0 12px;font-size:14px;font-weight:500}
+.dock button:active{background:var(--fill);transform:scale(.95)}
+.hint{position:fixed;left:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;font-size:13px;color:var(--mut);padding:8px 12px;border-radius:12px;background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--hair)}
+.sheet{position:fixed;z-index:6;top:64px;right:12px;bottom:12px;width:min(430px,46vw);display:flex;flex-direction:column;border-radius:22px;background:var(--matx);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);border:1px solid var(--hair);box-shadow:0 20px 60px var(--sh),0 2px 8px var(--sh);will-change:transform}
+.sheet[inert]{visibility:hidden}
+.sh{padding:16px 18px 12px 20px;display:flex;align-items:flex-start;gap:10px;cursor:grab;touch-action:none;border-bottom:1px solid var(--hair)}
+.grip{display:none}
+.sh .tt{flex:1}
+.kick{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--c)}
+.sh h3{margin:0;font-size:24px;line-height:1.1;letter-spacing:-.022em;font-weight:700;text-wrap:balance}
+.x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);font-size:18px;line-height:1;cursor:pointer;color:var(--mut)}
+.x:active{transform:scale(.92)}
+.sb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 24px}
+.sb>*+*{margin-top:16px}
+.lead{margin:0;font-size:16px;line-height:1.5}
+.plain{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.plain b{font-size:13px;color:var(--c)}
+.plain p{margin:2px 0 0;font-size:15px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.st{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--hair)}
+.st span{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.st b{display:block;font-size:20px;letter-spacing:-.02em;font-weight:650;white-space:nowrap;margin-top:2px}
+.st em{display:block;font-style:normal;font-size:13px;color:var(--mut);line-height:1.3}
+figure{margin:0}
+figcaption,.cap{font-size:14px;font-weight:600;margin:0 0 8px}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.br span{line-height:1.25}
+.br b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:5.5em}
+.trk{position:relative;height:15px}
+.trk i{position:absolute;left:0;top:0;height:9px;border-radius:5px;background:var(--c)}
+.trk i.g{top:11px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 40%,transparent)}
+.note{margin:6px 0 0;font-size:13px;color:var(--mut);line-height:1.4}
+.cg{display:flex;gap:4px;align-items:flex-end}
+.cc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.cc b{font-weight:600;font-variant-numeric:tabular-nums}
+.cb{height:110px;width:100%;display:flex;align-items:flex-end}
+.cb i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--c) 35%,transparent)}
+.cc.hi .cb i{background:var(--c)}
+.cc span{color:var(--mut);line-height:1.15;text-align:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:6px 5px;border-bottom:1px solid var(--hair)}
+td{padding:7px 5px;border-bottom:1px solid var(--hair);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.wordy td,.wordy th{text-align:left;white-space:normal}
+.flow{list-style:none;margin:0;padding:0;counter-reset:f}
+.flow li{position:relative;padding:0 0 14px 34px;counter-increment:f}
+.flow li::before{content:counter(f);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--bg);font-size:13px;font-weight:700;display:grid;place-items:center}
+.flow li::after{content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--hair)}
+.flow li:last-child::after{display:none}
+.flow b{display:block;font-size:15px}
+.flow span{font-size:14px;color:var(--mut);line-height:1.4}
+.time li::before{content:none}
+.time li{padding-left:76px}
+.time li>i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;font-weight:650;color:var(--c);white-space:nowrap}
+.time li::after{display:none}
+.list{margin:0;padding-left:18px;font-size:15px;line-height:1.5}
+.list li+li{margin-top:6px}
+.list li::marker{color:var(--c)}
+.kids{display:flex;flex-wrap:wrap;gap:6px}
+.kids button{border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:7px 12px;min-height:36px;font-size:14px;font-weight:500;cursor:pointer}
+.kids button:active{transform:scale(.96)}
+.src{font-size:13px;color:var(--mut);line-height:1.45;margin:0;padding-top:12px;border-top:1px solid var(--hair)}
+.src a{color:var(--v1)}
+@media(max-width:860px){.legend{display:none}}
+@media(max-width:640px){.bar h2{font-size:16px}.hint{display:none}.sheet{left:0;right:0;bottom:0;top:auto;width:auto;height:68%;border-radius:22px 22px 0 0;border-bottom:0}.grip{display:block;position:absolute;left:50%;top:6px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--hair)}.sh{padding-top:20px;position:relative}.sb{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}.core .in{width:280px}}
+@media(prefers-reduced-transparency:reduce){.bar,.dock,.hint,.sheet{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){.sheet,.bar,.dock{border-color:var(--ink)}.lf .in{border-color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.n .in,.seg button,.kids button{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://avaloninvestments.in" target="_blank" rel="noopener">Avalon Investments</a><span class="bsep" aria-hidden="true"></span><h2 id="hTitle"></h2>
+  <div class="legend" id="legend" aria-hidden="true"></div>
+  <div class="seg" role="group" aria-label="View"><button id="vFocus" aria-pressed="true">Focus</button><button id="vAll" aria-pressed="false">Whole web</button></div>
+</header>
+<div class="stage" id="stage"><div class="world" id="world"><svg class="links" id="links" aria-hidden="true"></svg></div></div>
+<div class="hint">Tap a node to open it. Drag to move, pinch or ⌘-scroll to zoom.</div>
+<div class="dock" role="group" aria-label="Zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="zFit" class="t">Fit</button></div>
+<aside class="sheet" id="sheet" role="dialog" aria-labelledby="sTitle" inert>
+  <div class="sh" id="sHead"><span class="grip"></span><div class="tt"><p class="kick" id="sKick"></p><h3 id="sTitle"></h3></div><button class="x" id="sClose" aria-label="Close">×</button></div>
+  <div class="sb" id="sBody"></div>
+</aside>
+<script>
+{
+// ===== DATA: replace COMPANY, SRC and NODES. Keep everything below the next marker unchanged. =====
+const COMPANY={
+ name:'Menon Bearings',short:'Menon Bearings',
+ desc:'Kolhapur, since 1991. Engine bearings, aluminium castings and brakes for OEMs in India and abroad.',
+ legend:[['Bi-Metal','v1'],['Alkop','v2'],['Brakes','v3'],['Cross-cutting','nx']],
+ mix:[{label:'Bi-Metal',pct:71,c:'v1'},{label:'Alkop',pct:24,c:'v2'},{label:'Brakes',pct:3,c:'v3'}],
+ kf:[['₹354 cr','TTM revenue'],['₹52 cr','TTM PAT'],['₹1,918 cr','Market cap']]};
+const SRC='Company filings and reported financials, Q4 FY26 to Q2 FY27 concalls and investor decks, company website, Crisil rating rationale (Apr 2026). Market data as of 3 Dec 2026. Division revenue is gross of inter-segment sales unless noted.';
+const NODES=[
+{id:'core',p:null,label:'Menon Bearings Ltd',d:{k:'Company at a glance',t:'Menon Bearings Ltd',
+ lead:'A Kolhapur engineering group that makes small, critical parts that keep engines, gearboxes and brakes running: engine bearings, bushes and thrust washers; precision aluminium castings; and brake linings. It sells to truck, tractor, compressor, generator and EV makers in India and about 40 countries, and to the replacement market.',
+ stats:[['Market cap','₹1,918 cr','₹342 a share, 3 Dec 2026'],['TTM revenue','₹354 cr','+40.6% YoY'],['TTM PAT','₹52 cr','14.7% net margin'],['EBITDA margin','21.4%','TTM'],['ROCE','29.5%','TTM'],['P/E','37.0x','3-yr median 26.5x'],['Exports','~34%','of revenue'],['Promoter','66.66%','No pledge']],
+ bars:[{t:'Revenue by vertical, FY26',r:[['Bi-Metal',212.5,null,'₹212.5 cr, 71%'],['Alkop',72.2,null,'₹72.2 cr, 24%'],['Brakes',9.1,null,'₹9.1 cr, 3%']],n:'Shares of FY26 consolidated revenue of ₹299.5 cr; about 2% is other operating income and inter-division items.'},
+       {t:'Q2 FY27 vs Q2 FY26, gross (₹ cr)',r:[['Bi-Metal',70.82,43.58,'70.8 (+62%)'],['Alkop',24.11,17.19,'24.1 (+40%)'],['Brakes',3.41,1.74,'3.4 (+96%)']],n:'Thin bar is Q2 FY26. Figures are gross, before inter-segment eliminations. Q2 FY27 (declared 29 Oct 2026) is the latest quarter; Q3 FY27 is due around February 2027.'}],
+ time:[['1991','Incorporated 4 July; operations start in Kolhapur in 1993 to 94 as a single-product engine bearing maker'],['2000 to 01','Own rolling process for flanged bearings'],['2008','Enters aluminium die casting (Alkop) to reduce dependence on auto'],['2010 on','Bi-metal parts move beyond engines: transmission, brakes, steering, axles'],['FY23','Braking systems division launched'],['Apr 2024','Aluminium division moved into Menon Alkop Ltd by slump sale (₹20 cr)'],['FY26','Brake capacity to 30 lakh pieces; asbestos-free lining line commissioned'],['Mar 2026','Arun Aradhye becomes Managing Director']],
+ src:SRC}},
+{id:'bm',p:'core',label:'Bi-Metal Bearings',s:'₹212.5 cr, 71% of FY26',c:'v1',a:180,d:{
+ lead:'The core business and about 71% of revenue, run in the listed parent. Makes the bearings, bushes and thrust washers that let shafts spin inside engines, gearboxes and axles.',
+ stats:[['FY26 revenue','₹212.5 cr','+28.5% YoY'],['Q2 FY27 (gross)','₹70.8 cr','+62.5% YoY'],['EBITDA margin','~21 to 23%','FY27 so far'],['Utilisation','80 to 87%','H1 FY27'],['Market share','20 to 25%','of ~₹1,000 cr India market']],src:'Q4 FY26 to Q2 FY27 concalls and investor decks.'}},
+{id:'bm1',p:'bm',label:'What it is',d:{plain:'Inside an engine the crankshaft spins thousands of times a minute under huge load. A bearing is a thin, curved metal shell wrapped around that shaft. A film of oil sits between them, so the shaft glides instead of grinding metal on metal. Think of it as the cartilage in a knee joint.',
+ lead:'"Bi-metal" means two layers bonded together: a strong steel back that holds its shape, and a thin, softer, slippery alloy lining that takes the wear. A bush is the same idea as a full sleeve; a thrust washer is a flat ring that stops a shaft sliding sideways.',
+ list:['If one fails, the engine seizes and the customer’s line stops, so OEMs test for months before approving a supplier and rarely switch.','Lead-free linings matter for BS VI / Euro VI engines; few Indian makers have them.']}},
+{id:'bm2',p:'bm',label:'Products',d:{list:['<b>Engine bearings</b> for crankshafts and connecting rods, flanged and tri-metal bearings, 30 to 175 mm diameter','<b>Bushes</b> for connecting rods, camshafts, rock shafts and rocker arms, 15 to 130 mm','<b>Thrust washers</b>, ring type and contoured, up to 225 mm','<b>PTFE bushes</b> (non-stick coated), new after 3 to 4 years of R&D: first part approved by a European customer; ramp guided to 1 lakh, then 6 lakh pieces a month','<b>Lead-free grades</b>: S-94 for BS-IV; S-69, S-92 and S-93 for BS-VI','<b>Non-engine parts</b> since 2010: transmission, differential gears, brakes, steering, suspension, axles'],
+ stats:[['Rated output','28 mn','bearings a year'],['Bushes','40 mn','a year'],['Thrust washers','8 mn','a year']],src:'Company website; company disclosures; Q4 FY26 concall.'}},
+{id:'bm3',p:'bm',label:'Revenue & margins',d:{stats:[['FY25','₹165.4 cr','+15.5% YoY'],['FY26','₹212.5 cr','+28.5% YoY'],['H1 FY27','~₹143 cr','derived'],['Q2 FY27 margin','~23%','EBITDA, management']],
+ bars:[{t:'Annual and latest quarter (₹ cr)',r:[['FY26',212.5,165.4,'212.5 (+28.5%)'],['Q2 FY27',70.82,43.58,'70.8 (+62.5%)']],n:'Thin bar is the prior period (FY25 and Q2 FY26). Q2 is the investor deck’s divisional gross figure. H1 FY27 derived as total revenue minus Alkop and Brakes.'}],
+ list:['Standalone Q1 FY27 PBT ₹14.9 cr, +64% YoY.','Highest margin of the three divisions: bi-metal earns more than Alkop, which earns more than brakes (industry norm, per management).'],src:'Q1 and Q2 FY27 concalls and investor decks.'}},
+{id:'bm4',p:'bm',label:'End-use mix',d:{bars:[{t:'Share of Bi-Metal revenue by application, FY26',r:[['Tractors',35,null,'35%'],['HCV / LCV',22.5,null,'20 to 25%'],['Brake systems',20,null,'20%'],['Transmission',15,null,'15%'],['Other engineering',10,null,'10%']],n:'Management estimate, Q4 FY26 call. "Brake systems" means bi-metal parts sold into brakes, not the brake division.'}],
+ list:['Tractors were 54% of engine bearings ten years ago; now 34%.','Auto is 58% of engine bearings, down from 70 to 75%, as refrigerant compressors, generators, earth-moving, harvesters and seeders were added.'],src:'Q4 FY26 and Q2 FY27 concalls.'}},
+{id:'bm5',p:'bm',label:'Capacity',d:{tables:[{t:'Bi-Metal capacity and use',h:['Year','Lakh units','Use'],r:[['FY24','486','n.a.'],['FY25','486','~70%'],['FY26','580','~85%'],['H1 FY27','~600','80 to 87%']],n:'H1 FY27 capacity is the run-rate.'}],
+ list:['₹9 to 10 cr capex in FY27 adds 25 to 30% capacity and is expected to support more than ₹25 cr of revenue.','New 45,000 sq ft engine bearing building is only 50% occupied.','Search for a new plot for bi-metal has begun (about two years for land and permissions).','Peak revenue on current infrastructure guided above ₹400 cr; new capex expected to turn assets ~2.5x.'],src:'Q4 FY26 and Q1 FY27 concalls.'}},
+{id:'bm6',p:'bm',label:'Market position',d:{stats:[['India market','~₹1,000 cr','engine bearings a year'],['Menon share','20 to 25%','market leader'],['Structure','4 players','domestic oligopoly']],
+ lead:'Menon calls itself India’s leading engine bearing maker. Global engine bearing majors include Mahle, Daido Metal and KS Kolbenschmidt; Bimetal Bearings is the closest listed Indian rival. SKF, Timken and NRB make ball and roller bearings, a different product.',
+ list:['Edge: in-house alloy powder and strip, own machines and dies, early lead-free grades.','Export customers gain from China Plus One and Europe Plus One sourcing.'],src:'Company disclosures; industry listings.'}},
+{id:'bm7',p:'bm',label:'Customers',d:{list:['<b>Domestic OEMs</b>: Tata, Cummins, Mahindra, John Deere, Kirloskar, Escorts, Ashok Leyland, Eicher','<b>Allison Transmission (US)</b>: thrust washers and bushes, about USD 3.7 mn a year; more than ₹2.5 cr a month since Oct 2025','<b>Honeywell</b> and <b>Bajaj Auto</b>','<b>New US pipeline</b>: RFQs and NDAs from Magna and Linamar after the June 2026 trip; a US-based salesperson hired','No single customer above roughly 10 to 15% of sales'],src:'Company filings; Q1 FY27 concall.'}},
+{id:'bm8',p:'bm',label:'Outlook',d:{list:['US engine bearing supplies to new customers guided to start in Q3/Q4 FY27.','Bi-metal pipeline of more than ₹50 cr across 28 to 30 customers (samples sent or approved).','PTFE bush orders: first regular monthly order still to show up.','Bi-metal standalone growth guided ~23% for FY27; running well ahead so far.'],src:'Q4 FY26 to Q2 FY27 concalls.'}},
+{id:'al',p:'core',label:'Menon Alkop',s:'₹72.2 cr, 24% of FY26',c:'v2',a:0,d:{
+ lead:'Wholly owned subsidiary since April 2024 and about 24% of revenue. Casts and machines precision aluminium parts up to 12 kg for engines, pumps, compressors and EVs. Only about a fifth of it is auto.',
+ stats:[['FY26 revenue','₹72.2 cr','+9.6% YoY'],['Q2 FY27 (gross)','₹24.1 cr','+40.3% YoY'],['FY26 PAT (entity)','₹7.9 cr','vs ₹6.2 cr FY25'],['Realisation','₹700 to 750/kg','peers ₹450 to 500'],['Capacity','1,440 MT','65 to 70% used']],src:'Q4 FY26 to Q2 FY27 concalls and investor decks; FY26 subsidiary results.'}},
+{id:'al1',p:'al',label:'What it is',d:{plain:'Like a jelly mould, but for metal. Molten aluminium is shot at high pressure into a steel mould, cools in seconds into a complex shape, and is then machined to fractions of a millimetre. The result is light, strong housings, covers and brackets.',
+ lead:'Menon does the whole chain itself: alloy making, induction melting (used by few Indian casters), mould design and die making, high-pressure and gravity die casting, CNC machining, finishing and surface treatment. It sells finished, machined parts, not raw castings, which is why it earns about ₹700 to 750 a kg against ₹450 to 500 for typical peers.'}},
+{id:'al2',p:'al',label:'Products',d:{list:['FHP motor end shields','Compressor bearings and connecting rods','Engine components and cylinder heads','Gear case covers and clutch assemblies','Pump housings, including EV pumps (Tesla, indirectly, through Concentric)','Porsche e-mobility parts through Eaton','Tata Curve and Punch EV parts through Taco Prestolite; now 8 kg parts on 1,600-ton machines, up from small parts on 400 to 500 ton machines','Airport lighting parts and Honeywell wheel parts under development'],src:'Company website; company disclosures; Q1 FY27 concall.'}},
+{id:'al3',p:'al',label:'Revenue & margins',d:{stats:[['FY25','₹65.9 cr','+4.4% YoY'],['FY26','₹72.2 cr','+9.6% YoY'],['H1 FY27','₹45.9 cr','gross'],['EBITDA margin','18 to 21%','peers 6 to 8% (mgmt)']],
+ bars:[{t:'Quarterly gross revenue (₹ cr)',r:[['Q2 FY27',24.11,17.19,'24.1 (+40%)'],['Q1 FY27',21.81,null,'21.8']],n:'Thin bar is Q2 FY26. Q1 derived as H1 minus Q2.'}],
+ tables:[{t:'Menon Alkop Ltd (entity)',h:['','FY25','FY26'],r:[['Revenue','₹68.6 cr','₹75.2 cr'],['PAT','₹6.2 cr','₹7.9 cr'],['Net margin','9.1%','10.5%']]}],src:'Concall guidance; FY26 subsidiary results; Q2 FY27 investor deck.'}},
+{id:'al4',p:'al',label:'Capacity',d:{tables:[{t:'Alkop capacity and use',h:['Year','Capacity','Use'],r:[['FY24','1,440 MT','n.a.'],['FY25','1,440 MT','~30%'],['FY26','1,440 MT','~65%'],['Q1 FY27','1,440 MT','65 to 70%']]}],
+ list:['A spare holding furnace lets capacity double to about 2,880 MT; a new furnace is needed once use hits 90%.','New 65,000 sq ft machine shop has about half its space free; 7 acres of empty land at the plant.','Capacity has been "expandable any time" since FY24 but has not been expanded, because demand was the constraint.'],src:'Q4 FY26 and Q1 FY27 concalls.'}},
+{id:'al5',p:'al',label:'End markets',d:{bars:[{t:'Where Alkop sells',r:[['Exports',41,null,'41% of division'],['Auto',19,null,'18 to 20%'],['EV',9,null,'8 to 10% (target)']],n:'Overlapping cuts, not a pie. Non-auto covers industrial, oil and gas, home and building automation.'}],
+ list:['EV share at or above the 8 to 10% guidance by Q2 FY27, from 4 to 5% in Q1.','Designed in 2008 as a hedge against the auto cycle.'],src:'Company disclosures; Q1 and Q2 FY27 concalls.'}},
+{id:'al6',p:'al',label:'Customers',d:{list:['<b>John Deere</b>, domestic and export: orders of more than ₹55 cr received by Q4 FY25','<b>Eaton</b>: Porsche e-mobility parts','<b>Taco Prestolite</b>: Tata EVs; grew from 4 parts to 9 with 5 new RFQs','<b>Concentric Pumps</b>: indirect supplier to Tesla','<b>Honeywell</b>, <b>Allison Transmission</b>, <b>Mayekawa</b>','54 new parts developed in two years, all now in supply'],src:'Company disclosures; Q4 FY25 to Q2 FY27 concalls.'}},
+{id:'al7',p:'al',label:'Market position',d:{stats:[['India market','~₹6,000 cr','aluminium castings a year'],['Alkop share','~1%','of that market']],lead:'A fragmented market with plenty of room. Alkop competes on finished, machined, high-integrity parts rather than volume castings, which keeps realisation and margin well above typical casters.'}},
+{id:'al8',p:'al',label:'Outlook',d:{list:['Target ₹100 cr in FY27 and about ₹125 cr in FY28: needs about ₹27 cr a quarter in H2 against ₹24.1 cr in Q2.','US samples by 2027, orders from 2028.','About ₹5 cr of automation and AI inspection over 12 to 15 months.','Aluminium prices and vendor prices eased in Q2: margin tailwind.','Record to discount: guided ~45% growth for FY25 and FY26, delivered 4% and 10%; a ₹75 cr target was missed twice.'],src:'Q1 and Q2 FY27 concalls; concall guidance since FY23.'}},
+{id:'br',p:'core',label:'Braking Systems',s:'₹9.1 cr, 3% of FY26',c:'v3',a:90,d:{
+ lead:'Wholly owned subsidiary Menon Brakes Ltd, launched in FY23 and about 3% of revenue. Small today; railway approval could make it meaningful. Given the record, treat it as an option rather than a base case.',
+ stats:[['FY26 revenue','₹9.1 cr','segment'],['Q2 FY27 (gross)','₹3.4 cr','+96% YoY'],['FY26 PAT (entity)','₹0.6 cr','loss of ₹1.5 cr in FY25'],['Capacity','46 lakh pcs','H1 FY27']],src:'Q2 FY27 investor deck; FY26 subsidiary results.'}},
+{id:'br1',p:'br',label:'What it is',d:{plain:'Squeeze a bicycle brake and a rubbery pad presses on the wheel to slow it. A brake lining does the same job on a truck: a friction material bonded to a metal shoe, pressed against a spinning drum.',
+ lead:'Menon makes asbestos-free (non-asbestos organic) linings and shoes for medium and heavy commercial vehicles, and now brake pads for two-wheelers. The friction mix uses rubber, glass and other organic materials, and avoids asbestos, copper, lead, tin and antimony.'}},
+{id:'br2',p:'br',label:'Revenue & margins',d:{cols:[{t:'Brake revenue (₹ cr)',r:[['FY24',4.5,'4.5'],['FY25',8.0,'8.0'],['FY26',9.1,'9.1'],['H1 FY27',6.3,'6.3']]}],
+ stats:[['EBITDA margin','25%','Q1 FY27'],['','30 to 35%','Q2 FY27, mix-driven'],['Earlier','3% → 12 to 14%','FY25 → FY26']],
+ tables:[{t:'Menon Brakes Ltd (entity)',h:['','FY25','FY26'],r:[['Revenue','₹8.0 cr','₹10.7 cr'],['PAT','−₹1.5 cr','₹0.6 cr']]}],src:'Concall guidance; FY26 subsidiary results; concalls.'}},
+{id:'br3',p:'br',label:'Capacity',d:{tables:[{t:'Brake capacity',h:['Year','Lakh pieces','Use'],r:[['FY25','18','~68%'],['FY26','30','n.a.'],['H1 FY27','46','65 to 70%']]}],list:['Asset turn about 1x today; target 2x.','Capacity guidance (24 lakh) was beaten comfortably; demand, not capacity, is the gap.'],src:'Company disclosures; Q1 FY27 concall.'}},
+{id:'br4',p:'br',label:'Markets',d:{stats:[['India market','~₹2,000 cr','brake components a year'],['Pipeline','~₹10 cr','over two years']],
+ list:['<b>Aftermarket</b> through dealers and distributors (35 distributors in mid-2025 against a target of 150).','<b>Africa exports</b> via Dubai and merchant exporters on 100% advance payment.','<b>Two-wheelers</b>: Bajaj Pulsar brake pads, about 1 lakh pieces a month; three-wheelers next.','Q1 FY27 margin was flattered by stuck low-margin Africa orders; mix normalises as they resume.'],src:'Company disclosures; Q1 FY27 concall.'}},
+{id:'br5',p:'br',label:'Railways',d:{flow:[['RDSO registration','Vendor code registered with Indian Railways'],['Dies made','For all railway uses, including Vande Bharat and metros'],['Dynamometer','In-house brake testing rig, being commissioned Aug to Sep 2026 after two suppliers failed'],['RDSO audit','Plant and product inspection'],['Testing and validation','About one year'],['First orders','₹5 to 6 cr in year one, ₹25 to 30 cr within two years (guided)']],
+ lead:'This is the gating path for the brake story. Everything after step 3 has yet to happen.',src:'Q4 FY26 and Q1 FY27 concalls.'}},
+{id:'br6',p:'br',label:'Track record',d:{lead:'8 of the 12 missed promises in our tracking of Menon’s guidance since FY23 are in brakes.',
+ tables:[{t:'Guided vs delivered',w:1,h:['Promise','Outcome'],r:[['FY24 revenue ₹25 to 27 cr','₹4.5 cr'],['FY25 revenue ₹16 to 17 cr','₹8.0 cr'],['₹3 to 4 cr a month by end-FY26','About ₹1 cr a month'],['Brakes revenue ₹100 cr (subject to railways)','₹9.1 cr in FY26'],['150 distributors in six months (2023)','35 by mid-2025'],['Dynamometer by Sep 2025','Still being commissioned in 2026']]}],src:'Concall guidance since FY23, compared with reported results.'}},
+{id:'mk',p:'core',label:'Markets & customers',s:'34% exports, US-led',c:'nx',a:270,d:{lead:'Who buys, where and through which channel.',stats:[['Exports','~34%','of revenue'],['US share','~80%','of exports'],['OEM growth','~50%','YoY, Q2 FY27'],['Export growth','>75%','YoY, Q2 FY27']],src:'Q2 FY27 concall; company disclosures.'}},
+{id:'mk1',p:'mk',label:'Geography',d:{list:['Exports were 34.1% of FY26 revenue and 33.9% in Q2 FY27; guidance of 37 to 40% has not shown up yet because domestic grew as fast.','The US is about 80% of exports, served by an Indianapolis office and warehouse (20+ years) and warehouses near customer plants.','Europe: a recent tour produced a pipeline of more than ₹35 cr for FY28 to 29; CNH New Holland and a Dutch customer invited Menon to visit.','Africa: about ₹7 to 8 cr a year through a Dubai distributor plus direct merchant exports.','Exports to about 40 countries, including Brazil, Mexico, the UK, the UAE and Japan.'],src:'Q1 and Q2 FY27 concalls; company disclosures.'}},
+{id:'mk2',p:'mk',label:'OEM vs aftermarket',d:{stats:[['Dealers','1,000+','and distributors'],['Retail outlets','10,000+',''],['Mechanics','30,000+','and reborers'],['Field team','40','marketing executives']],
+ list:['OEMs (domestic and global) are the main channel and the fastest growing.','Aftermarket is the replacement market for bearings and brake linings; sales promotion spend rose to ₹8.2 cr from ₹4.7 cr as replacement sales grew.','Merchant exporters cover smaller markets, mainly Africa.'],src:'Company disclosures; Q2 FY27 concall.'}},
+{id:'mk3',p:'mk',label:'End markets',d:{bars:[{t:'Rough split of revenue',r:[['Auto (all)',62.5,null,'60 to 65%'],['Tractor + HCV/LCV',50,null,'~50%']],n:'Overlapping cuts from management. The rest is compressors, generators, construction equipment, marine, industrial and oil and gas.'}],
+ list:['HCV, LCV and PV volumes grew 14 to 15% over the last six months; EV up to 20%.','Watch: drought in parts of Maharashtra could hit tractor demand; schedules were still rising in Q2.','Vehicle scrappage after 15 years supports replacement demand.'],src:'Q1 and Q2 FY27 concalls.'}},
+{id:'mk4',p:'mk',label:'Concentration',d:{lead:'No single customer is above roughly 10 to 15% of sales (company disclosures: 10 to 12%; management: 15%). Customers are A-list OEMs buying critical parts, which keeps pricing formula-based and sticky.',list:['Top names across divisions: Allison Transmission, John Deere, Cummins, Tata, Mahindra, Eaton, Honeywell.','One or two customers who resisted raw material pass-through have been let go.']}},
+{id:'mo',p:'core',label:'Moat & value chain',s:'In-house from powder to part',c:'nx',a:225,d:{lead:'Why OEMs stick with Menon, and what it controls in-house.',stats:[['Plants','5','Kolhapur, ~27 acres'],['Approval time','7 to 14 months','RFQ to production'],['Raw materials','~50%','higher YoY, Q2 FY27']]}},
+{id:'mo1',p:'mo',label:'Bearing value chain',d:{plain:'Menon makes its own ingredients (the alloy powder) and its own kitchen tools (the machines and dies), not just the final dish. That gives control over cost, quality and new materials like lead-free grades.',
+ flow:[['Alloy powder','Made in-house by water-jet atomisation'],['Bi-metal strip','Powder sintered onto steel, then rolled'],['Forming and machining','Cellular lines, moving to single-piece flow'],['Plating and finishing','Overlay plating, flash tin'],['Testing','Material fatigue lab, validation for OEMs']],
+ list:['Special purpose machines and tooling are built in-house.','16 bearing lines with 90 semi-automatic machines; single-piece flow saves about 3 people a line.'],src:'Company website; company disclosures; Q2 FY27 concall.'}},
+{id:'mo2',p:'mo',label:'Alkop value chain',d:{flow:[['Alloy making','In-house aluminium alloys'],['Induction melting','Cleaner melt; few Indian casters use it'],['Die design and making','In-house mould design and simulation'],['Die casting','High-pressure and gravity, parts up to 12 kg'],['CNC machining','Finished, ready-to-fit parts'],['Finishing','Secondary finishing and surface treatment']],src:'Company website; company disclosures.'}},
+{id:'mo3',p:'mo',label:'Entry barriers',d:{list:['Parts are safety and uptime critical: a failure stops the customer’s line, and air freight for a missed delivery can cost more than the part.','Long approvals: about 9 months for bi-metal and 12 to 14 months for aluminium from RFQ to production.','Early lead-free grades for BS VI / Euro VI.','Customers keep up to three months of stock in US warehouses for critical parts.'],src:'Q4 FY26 and Q2 FY27 concalls; company website.'}},
+{id:'mo4',p:'mo',label:'Raw materials',d:{bars:[{t:'Input prices, Q2 FY27 vs a year ago',r:[['Tin',72,null,'+72%'],['Copper',50,null,'+50%'],['Steel',12,null,'+12%']],n:'Carbide tool prices rose about 300% (Q1 FY27). Aluminium prices eased in Q2.'}],
+ list:['Pass-through runs on a pre-agreed indexed formula with about a one-quarter lag; management wants it monthly.','Gross margin fell more than 7 points YoY in Q2; price revisions from all customers were due in Q3.','Productivity rose 25% and headcount only ~5% against ~30% revenue growth, which held EBITDA margin.'],src:'Q1 and Q2 FY27 concalls.'}},
+{id:'mo5',p:'mo',label:'Footprint',d:{list:['5 plants in Kolhapur, Maharashtra, on about 27 acres; registered office at MIDC Gokul Shirgaon.','Office and warehouse in Indianapolis, USA.','Spare room: engine bearing building 50% occupied; Alkop machine shop half free; 7 acres empty at the aluminium plant.','Rooftop solar being added to cut power costs.'],src:'Company disclosures; Q1 FY27 concall.'}},
+{id:'st',p:'core',label:'Structure & people',s:'3 subsidiaries, 66.7% promoter',c:'nx',a:315,d:{lead:'Group structure, management and ownership.',stats:[['Promoter','66.66%','Sep 2026, 0% pledged'],['Credit rating','BBB+ / A2','Crisil, stable'],['Audit','Clean','FY19 to FY26']]}},
+{id:'st1',p:'st',label:'Group structure',d:{flow:[['Menon Bearings Ltd (listed)','Bi-metal bearings, bushes and thrust washers'],['Menon Alkop Ltd (100%)','Aluminium die casting. Material subsidiary. Took over the division by slump sale on 28 Apr 2024 for ₹20 cr, paid in 8.25 cr shares'],['Menon Brakes Ltd (100%)','Brake linings, shoes and pads'],['Menon Bearings New Ventures Ltd (100%)','₹8 cr of share capital; exploring EV charging, auto dealerships, cold-chain logistics and highway amenities. Unrelated to the core: watch closely']],
+ list:['Related party: Mani Auto Components, a promoter-linked firm that has brought in export customers.'],src:'Annual report FY26; company disclosures.'}},
+{id:'st2',p:'st',label:'Management',d:{list:['<b>Nitin Menon</b>, Executive Chairman; holds 27.6%','<b>Arun Aradhye</b>, Managing Director since 4 Mar 2026 (earlier Whole-Time Director and CFO); pay ₹8.8 lakh a month','<b>Aditya Menon</b> and <b>Anshul Menon</b>, promoter group; Aditya leads the calls on strategy and customers','<b>R. D. Dixit</b> resigned in 2026 after a long association with the group'],src:'Company disclosures; shareholding filings.'}},
+{id:'st3',p:'st',label:'Ownership',d:{tables:[{t:'Shareholding (%)',h:['Holder','Jun 25','Mar 26','Sep 26'],r:[['Promoter','68.44','68.44','66.66'],['DII','0.00','0.03','2.16'],['FII','0.45','0.21','0.21'],['Public','31.11','31.32','30.97']],n:'Sep 2026 is the latest filed quarter; Dec 2026 is due in January.'}],
+ list:['Promoters sold 1.78 points in the Sep 2026 quarter; Persistence Capital Fund I came in at 1.69%.','Management has said the family will not go below 60%.','Zero pledge; about 25,000 shareholders.'],src:'Shareholding filings.'}},
+{id:'st4',p:'st',label:'Credit & forensics',d:{list:['Crisil BBB+/Stable and A2 reaffirmed in Apr 2026 on ₹21 cr of bank facilities.','Unqualified audit opinions from FY19 to FY26.','Audit trail not enabled at database level in FY24 to FY26.','FY24 results corrected by ₹16.5 cr for clerical errors (Aug 2024).','FX restatement loss on receivables rose to ₹1.17 cr in FY26 from ₹0.13 cr.','Tooling cost is classified differently in quarterly results and the annual report.'],src:'Crisil rating rationale; forensic review of filings.'}},
+{id:'fp',p:'core',label:'Financial pulse',s:'TTM ₹354 cr rev, ₹52 cr PAT',c:'nx',a:45,d:{lead:'Earnings turned up sharply from Q3 FY26. The weak spots are cash conversion and, after the recent run, the valuation.',stats:[['TTM revenue','₹354 cr','+40.6%'],['TTM PAT','₹52 cr','14.7% margin'],['ROCE','29.5%','TTM'],['Debt / equity','0.24','net debt ₹30 cr'],['P/E','37.0x','3-yr median 26.5x']],src:'Reported financials; market data as of 3 Dec 2026.'}},
+{id:'fp1',p:'fp',label:'Quarterly trend',d:{cols:[{t:'Revenue (₹ cr, consolidated)',r:[['Q1<br>FY25',58],['Q2<br>FY25',59],['Q3<br>FY25',58],['Q4<br>FY25',64],['Q1<br>FY26',67],['Q2<br>FY26',63],['Q3<br>FY26',77],['Q4<br>FY26',87],['Q1<br>FY27',92],['Q2<br>FY27',98]]},{t:'PAT (₹ cr)',r:[['Q1<br>FY25',6],['Q2<br>FY25',7],['Q3<br>FY25',5],['Q4<br>FY25',7],['Q1<br>FY26',8],['Q2<br>FY26',7],['Q3<br>FY26',9],['Q4<br>FY26',14],['Q1<br>FY27',14],['Q2<br>FY27',15]]}],
+ list:['EBITDA margin: 15.7% in Q2 FY26, 24.8% in Q4 FY26, 21.9% in Q1 FY27, 20.0% in Q2 FY27.','Q2 FY27 PAT rose QoQ only because other income jumped to about ₹4 cr; EBITDA was flat.'],src:'Reported quarterly financials.'}},
+{id:'fp2',p:'fp',label:'Annual & returns',d:{tables:[{t:'Consolidated (₹ cr)',h:['','FY23','FY24','FY25','FY26','TTM'],r:[['Revenue','219','213','243','299','354'],['EBITDA','53','43','45','64','76'],['Margin','24.1%','20.4%','18.6%','21.5%','21.4%'],['PAT','33','24','25','38','52'],['ROCE','30.7%','20.3%','18.7%','23.8%','29.5%'],['ROE','24.4%','16.8%','15.7%','20.6%','25.9%'],['D/E','0.11','0.24','0.27','0.25','0.24']]}],src:'Reported annual financials.'}},
+{id:'fp3',p:'fp',label:'Cash flow',d:{tables:[{t:'Cash flow (₹ cr)',h:['','FY23','FY24','FY25','FY26'],r:[['Operating CF','50','28','27','23'],['Capex','6','13','31','27'],['Free CF','45','16','−4','−4'],['OCF / PAT','154%','116%','109%','61%']]}],
+ list:['Two years of negative FCF while capex ran ahead of growth.','H1 FY27 OCF about ₹20 cr as US customer inventory normalised; needs to hold in H2.','Capex is funded from internal accruals; packing credit at 4.65 to 4.75%.'],src:'Reported cash flows; Q2 FY27 concall.'}},
+{id:'fp4',p:'fp',label:'Valuation',d:{lead:'For an auto component maker with modest debt, P/E is the main lens, with EV/EBITDA as the cross-check. P/B is high only because returns are high, so it adds little. At 37x the stock trades about 40% above its own 3-year median P/E and close to the industry average, so FY27 has to land near ₹400 cr of revenue with margins back above 21% to justify it.',
+ stats:[['Price','₹342','3 Dec 2026'],['Market cap','₹1,918 cr',''],['EV','₹1,943 cr','net debt ₹30 cr']],
+ tables:[{t:'Multiples',h:['','Now','3-yr median','Industry'],r:[['P/E','37.0x','26.5x','41.0x'],['EV/EBITDA','25.6x','18.7x','22.2x'],['P/B','9.6x','6.4x','4.3x']]}],src:'Market data as of 3 Dec 2026; reported financials.'}},
+{id:'fp5',p:'fp',label:'Peers',d:{tables:[{t:'Listed peers',h:['Company','P/E','EV/EBITDA'],r:[['Menon Bearings','37.0x','25.6x'],['Rolex Rings','27.8x','17.9x'],['NRB Bearings','30.6x','18.8x'],['Harsha Engineers','24.3x','16.0x'],['Galaxy Bearings','59.2x','43.2x'],['SKP Bearing','n.m.','51.9x'],['Bimetal Bearings','20.1x','13.7x']],n:'Peer median 29.2x P/E and 18.8x EV/EBITDA. Bimetal Bearings is the closest like-for-like rival in engine bearings.'}],src:'Market data as of 3 Dec 2026.'}},
+{id:'fp6',p:'fp',label:'Guidance',d:{tables:[{t:'What management has guided',w:1,h:['Item','Guidance'],r:[['FY27 revenue','₹360 cr+, growth above 30%'],['FY28 growth','Above 30%'],['₹500 cr revenue','FY28 or FY29 (earlier 2030)'],['EBITDA margin','20 to 22% FY27, ~23% FY28'],['New business','₹30 cr FY27, ₹131 cr FY28, ₹157 cr FY29'],['Europe','₹35 cr+ on top, FY28 to 29']]}],src:'Q2 FY27 concall.'}},
+{id:'wt',p:'core',label:'What to watch',s:'Next two quarters',c:'nx',a:135,d:{lead:'What decides the next leg, and how to read it.',stats:[['Guidance delivered','15 of 49','plus 6 on track'],['Missed','12','8 of them in brakes']]}},
+{id:'wt1',p:'wt',label:'Next 2 quarters',d:{tables:[{t:'Checklist for Q3 and Q4 FY27',w:1,h:['Watch','Healthy read'],r:[['Gross and EBITDA margin','Price revisions land; EBITDA back above 21% without other income'],['Other income','Back to ₹1 to 2 cr a quarter'],['Revenue run-rate','₹100 to 110 cr a quarter, putting FY27 near ₹400 cr'],['US bimetal supplies','Named customer starts in Q3/Q4'],['Alkop','₹25 cr+ a quarter; below ₹22 cr is another miss'],['Dynamometer and RDSO audit','Audit done, validation started'],['PTFE bushes','First regular monthly order'],['Cash flow','H2 OCF positive; FY27 OCF/PAT above 80%'],['Promoter holding','No further selling in the Dec 2026 filing']]}]}},
+{id:'wt2',p:'wt',label:'Guidance scorecard',d:{bars:[{t:'49 tracked promises since FY23',r:[['Delivered',15,null,'15'],['On track',6,null,'6'],['Partial',16,null,'16'],['Missed',12,null,'12']],n:'Bi-metal and overall revenue guidance has been reliable lately. Brakes and Alkop growth targets are where promises slip.'}],src:'Concall guidance since FY23, compared with reported results.'}},
+{id:'wt3',p:'wt',label:'Bull case',d:{list:['All three divisions and four channels growing at once: domestic OEM, exports, aftermarket, merchant exports.','Operating leverage: headcount up ~5% while revenue grows ~30%; automation adds more.','Quantified pipeline of ₹131 cr for FY28 on a ~₹390 cr base, plus Europe.','Capacity in place for ₹500 cr with only modular capex; ROCE near 30%.','US and Europe sourcing shifts away from China.']}},
+{id:'wt4',p:'wt',label:'Risks',d:{list:['Valuation: 37x P/E is about 40% above the 26.5x 3-year median after a sharp run; little room for a miss.','Raw material spikes with a one-quarter pass-through lag.','Weak cash conversion: FCF negative in FY25 and FY26.','US is ~80% of exports: tariff and policy risk.','Tractor demand (drought) and the auto cycle.','Unrelated diversification through New Ventures; promoter stake sale.','Habit of over-promising in brakes and Alkop.']}}
+];
+// ===== END DATA =====
+const C={v1:'var(--v1)',v2:'var(--v2)',v3:'var(--v3)',v4:'var(--v4)',nx:'var(--nx)'};
+const byId={};NODES.forEach(n=>byId[n.id]=n);
+const kidsOf=id=>NODES.filter(n=>n.p===id);
+const L1=kidsOf('core');
+NODES.forEach(n=>{n.br=n.p==='core'?n.id:(n.p&&n.p!=='core'?n.p:null);n.col=n.id==='core'?'var(--ink)':C[byId[n.br].c]});
+
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+class S{constructor(v,pos){this.v=v;this.t=v;this.vel=0;this.pos=pos;this.cfg(.4,1)}
+ cfg(r,d){this.k=(2*Math.PI/r)**2;this.c=4*Math.PI*d/r}
+ set(t,r=.4,d=1,vel){this.t=t;this.cfg(r,d);if(vel!=null)this.vel=vel}
+ jump(v){this.v=this.t=v;this.vel=0}
+ step(dt){if(RM.matches&&this.pos){this.jump(this.t);return true}
+  const n=Math.ceil(dt/.004),h=dt/n;for(let i=0;i<n;i++){const a=-this.k*(this.v-this.t)-this.c*this.vel;this.vel+=a*h;this.v+=this.vel*h}
+  const e=this.pos?.05:.001;if(Math.abs(this.vel)<e*4&&Math.abs(this.v-this.t)<e){this.jump(this.t);return true}return false}}
+
+const stage=document.getElementById('stage'),world=document.getElementById('world'),svg=document.getElementById('links'),sheet=document.getElementById('sheet');
+const state={mode:'focus',exp:(L1.find(n=>n.c!=='nx')||L1[0]).id,sel:null};
+const cam={x:new S(0,1),y:new S(0,1),z:new S(.8,1)};
+const sp=new S(0,0);
+let W=innerWidth,H=innerHeight;
+
+document.title=COMPANY.name+' Mind Web | Avalon Investments';document.getElementById('hTitle').textContent=(COMPANY.short||COMPANY.name)+', mapped';
+document.getElementById('legend').innerHTML=COMPANY.legend.map(l=>`<span style="--c:var(--${l[1]})">${l[0]}</span>`).join('');
+// build nodes
+NODES.forEach(n=>{const b=document.createElement('button');b.className='n '+(n.id==='core'?'core':n.p==='core'?'l1':'lf');b.style.setProperty('--c',n.col);b.dataset.id=n.id;b.setAttribute('aria-label',n.label+(n.s?', '+n.s:''));
+ if(n.id==='core'){const k=COMPANY;b.innerHTML=`<span class="in"><span class="h">${k.short||k.name}</span><span class="dsc">${k.desc}</span><span class="mix">${k.mix.map(m=>`<i style="width:${m.pct}%;background:var(--${m.c})"></i>`).join('')}<i style="flex:1;background:color-mix(in srgb,var(--bg) 35%,transparent)"></i></span><span class="mixl">${k.mix.map(m=>`<span style="--c:var(--${m.c})">${m.label} ${m.pct}%</span>`).join('')}</span><span class="kf">${k.kf.map(f=>`<span><b>${f[0]}</b><span>${f[1]}</span></span>`).join('')}</span></span>`}
+ else if(n.p==='core'){b.innerHTML=`<span class="in"><i></i><b>${n.label}</b><small>${n.s}</small></span>`}
+ else b.innerHTML=`<span class="in"><i></i><span>${n.label}</span></span>`;
+ world.appendChild(b);n.el=b;
+ n.x=new S(0,1);n.y=new S(0,1);n.o=new S(n.p&&n.p!=='core'?0:1,0);n.sc=new S(1,0);
+ if(n.p){const pa=document.createElementNS('http://www.w3.org/2000/svg','path');pa.style.stroke=n.p==='core'?'var(--hair)':n.col;svg.appendChild(pa);n.pa=pa}
+ b.addEventListener('click',()=>{if(moved){moved=false;return}tap(n.id)});
+});
+function measure(){NODES.forEach(n=>{n.w=n.el.offsetWidth;n.h=n.el.offsetHeight})}
+
+function visible(n){if(!n.p||n.p==='core')return true;return state.mode==='all'||state.exp===n.p}
+function layout(){
+ const all=state.mode==='all',R1=all?410:300;
+ const tot=NODES.filter(n=>n.p&&n.p!=='core').length;
+ const order=[...L1].sort((a,b)=>a.a-b.a);
+ let acc=-Math.PI*kidsOf(order[0].id).length/tot;
+ const pos={core:[0,0]};
+ order.forEach(p=>{const ks=kidsOf(p.id),w=2*Math.PI*ks.length/tot;let th=all?acc+w/2:p.a*Math.PI/180;
+  pos[p.id]=[Math.cos(th)*R1,Math.sin(th)*R1];p.th=th;
+  ks.forEach((k,j)=>{let a,r;
+   if(all){a=acc+w*(j+.5)/ks.length;r=j%2?760:630}
+   else{const st=110/560;a=th+(j-(ks.length-1)/2)*st;r=j%2?650:540}
+   pos[k.id]=[Math.cos(a)*r,Math.sin(a)*r]});
+  acc+=w});
+ NODES.forEach(n=>{const v=visible(n);let [x,y]=pos[n.id];
+  if(!v){[x,y]=pos[n.p]}
+  const mom=n.p&&n.p!=='core';
+  n.x.set(x,.5,mom&&v?.85:1);n.y.set(y,.5,mom&&v?.85:1);
+  n.o.set(v?1:0,v?.35:.22,1);n.sc.set(v?1:.4,.4,v?.8:1);
+  n.el.classList.toggle('off',!v);n.el.tabIndex=v?0:-1;n.el.setAttribute('aria-hidden',v?'false':'true');
+  n.el.classList.toggle('open',state.mode==='focus'&&state.exp===n.id);
+  n.el.classList.toggle('sel',state.sel===n.id)});
+ document.getElementById('vFocus').setAttribute('aria-pressed',!all);document.getElementById('vAll').setAttribute('aria-pressed',all);
+ kick();
+}
+const mobile=()=>innerWidth<=640;
+function avail(){const top=(document.querySelector('.bar').offsetHeight)+12;let l=16,r=W-16,b=H-70;
+ if(state.sel){if(mobile())b=H-sheet.offsetHeight-12;else r=W-sheet.offsetWidth-28}
+ return{l,t:top,r,b}}
+function bbox(pred){let a=[1e9,1e9,-1e9,-1e9];NODES.forEach(n=>{if(!pred(n))return;const x=n.x.t,y=n.y.t;a[0]=Math.min(a[0],x-n.w/2);a[1]=Math.min(a[1],y-n.h/2);a[2]=Math.max(a[2],x+n.w/2);a[3]=Math.max(a[3],y+n.h/2)});return a}
+function fit(pred=visible){const b=bbox(pred),A=avail(),pad=24;
+ const z=Math.max(.28,Math.min(1.1,Math.min((A.r-A.l-pad*2)/(b[2]-b[0]),(A.b-A.t-pad*2)/(b[3]-b[1]))));
+ const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ax=(A.l+A.r)/2,ay=(A.t+A.b)/2;
+ cam.z.set(z,.55,1);cam.x.set(ax-W/2-cx*z,.55,1);cam.y.set(ay-H/2-cy*z,.55,1);kick()}
+function ensure(n){const A=avail(),z=cam.z.t;const sx=W/2+cam.x.t+n.x.t*z,sy=H/2+cam.y.t+n.y.t*z;let dx=0,dy=0;
+ if(sx<A.l+80)dx=A.l+80-sx;if(sx>A.r-80)dx=A.r-80-sx;if(sy<A.t+40)dy=A.t+40-sy;if(sy>A.b-40)dy=A.b-40-sy;
+ if(dx||dy){cam.x.set(cam.x.t+dx,.5,1);cam.y.set(cam.y.t+dy,.5,1);kick()}}
+
+function tap(id){const n=byId[id];
+ if(n.p==='core'){if(state.mode==='focus'&&state.exp===id&&state.sel===id){state.exp=null;close(false);layout();fit();return}
+  state.mode='focus';state.exp=id;open(id);layout();fit();return}
+ if(n.p&&state.mode==='focus'&&state.exp!==n.p){state.exp=n.p;open(id);layout();fit();return}
+ open(id);layout();requestAnimationFrame(()=>ensure(n));}
+
+// sheet
+const blk=(d,col)=>{let h='';
+ if(d.lead)h+=`<p class="lead">${d.lead}</p>`;
+ if(d.plain)h+=`<div class="plain"><b>In plain words</b><p>${d.plain}</p></div>`;
+ if(d.stats)h+=`<div class="stats">${d.stats.map(s=>`<div class="st">${s[0]?`<span>${s[0]}</span>`:''}<b>${s[1]}</b>${s[2]?`<em>${s[2]}</em>`:''}</div>`).join('')}</div>`;
+ (d.bars||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>Math.max(r[1],r[2]||0)));h+=`<figure><figcaption>${b.t}</figcaption>${b.r.map(r=>`<div class="br"><span>${r[0]}</span><div class="trk">${r[2]!=null?`<i style="width:${r[1]/mx*100}%"></i><i class="g" style="width:${r[2]/mx*100}%"></i>`:`<i style="width:${r[1]/mx*100}%"></i>`}</div><b>${r[3]}</b></div>`).join('')}${b.n?`<p class="note">${b.n}</p>`:''}</figure>`});
+ (d.cols||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>r[1]));h+=`<figure><figcaption>${b.t}</figcaption><div class="cg">${b.r.map((r,i)=>`<div class="cc${i===b.r.length-1?' hi':''}"><b>${r[2]||r[1]}</b><span class="cb"><i style="height:${r[1]/mx*100}%"></i></span><span>${r[0]}</span></div>`).join('')}</div></figure>`});
+ if(d.flow)h+=`<ol class="flow">${d.flow.map(f=>`<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ol>`;
+ if(d.time)h+=`<ol class="flow time">${d.time.map(f=>`<li><i>${f[0]}</i><span>${f[1]}</span></li>`).join('')}</ol>`;
+ (d.tables||[]).forEach(t=>{h+=`<figure><figcaption>${t.t}</figcaption><div class="scroll"><table class="${t.w?'wordy':''}"><thead><tr>${t.h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${t.r.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.n?`<p class="note">${t.n}</p>`:''}</figure>`});
+ if(d.list)h+=`<ul class="list">${d.list.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ return h};
+function open(id){const n=byId[id],d=n.d;state.sel=id;
+ sheet.style.setProperty('--c',n.col);
+ document.getElementById('sKick').textContent=n.id==='core'?'Company':n.p==='core'?'Branch':byId[n.p].label;
+ document.getElementById('sTitle').textContent=d.t||n.label;
+ let h=blk(d);
+ const ks=kidsOf(id);if(ks.length&&id!=='core')h+=`<div><p class="cap">Explore this branch</p><div class="kids">${ks.map(k=>`<button data-go="${k.id}">${k.label}</button>`).join('')}</div></div>`;
+ if(id==='core')h+=`<div><p class="cap">Branches</p><div class="kids">${L1.map(k=>`<button data-go="${k.id}" style="--c:${k.col}">${k.label}</button>`).join('')}</div></div>`;
+ if(n.p&&n.p!=='core'){const sib=kidsOf(n.p),i=sib.indexOf(n);h+=`<div class="kids">${i>0?`<button data-go="${sib[i-1].id}">← ${sib[i-1].label}</button>`:''}${i<sib.length-1?`<button data-go="${sib[i+1].id}">${sib[i+1].label} →</button>`:''}</div>`}
+ if(d.src)h+=`<p class="src">Source: ${d.src}</p>`;
+ const sb=document.getElementById('sBody');sb.innerHTML=h;sb.scrollTop=0;
+ sheet.removeAttribute('inert');sp.set(1,.38,1);kick()}
+function close(refit=true){state.sel=null;sp.set(0,.32,1);NODES.forEach(n=>n.el.classList.remove('sel'));kick();setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350)}
+document.getElementById('sBody').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)tap(g.dataset.go)});
+document.getElementById('sClose').addEventListener('click',()=>{close();layout()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&state.sel){close();layout()}});
+
+// projection and rubber band (Designing Fluid Interfaces)
+const project=(v,d=.998)=>(v/1000)*d/(1-d);
+const rubber=(o,dim,c=.55)=>(o*dim*c)/(dim+c*Math.abs(o));
+
+// sheet drag
+let sd=null;const sHead=document.getElementById('sHead');
+sHead.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sHead.setPointerCapture(e.pointerId);const m=mobile();sd={m,D:m?sheet.offsetHeight:sheet.offsetWidth+24,s:m?e.clientY:e.clientX,p:sp.v,h:[]};sp.vel=0});
+sHead.addEventListener('pointermove',e=>{if(!sd)return;const c=sd.m?e.clientY:e.clientX,off=c-sd.s+(1-sd.p)*sd.D;let p=1-off/sd.D;if(p>1)p=1+rubber(p-1,1,.3);sp.jump(p);sd.h.push([c,performance.now()]);if(sd.h.length>6)sd.h.shift();kick()});
+sHead.addEventListener('pointerup',e=>{if(!sd)return;const h=sd.h;let v=0;if(h.length>1){const a=h[0],b=h[h.length-1];v=(b[0]-a[0])/Math.max(1,(b[1]-a[1]))*1000}
+ const off=(1-sp.v)*sd.D,proj=off+project(v,.99),shut=proj>sd.D*.35;const vel=-v/sd.D;
+ if(shut){state.sel=null;sp.set(0,.3,.85,vel);NODES.forEach(n=>n.el.classList.remove('sel'));setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350);layout()}else sp.set(1,.3,.85,vel);
+ sd=null;kick()});
+
+// canvas pan, pinch, wheel
+const ptr=new Map();let drag=null,pinch=null,moved=false;
+function bounds(){const b=bbox(visible),z=cam.z.v;return{x0:120-W/2-b[2]*z,x1:W-120-W/2-b[0]*z,y0:120-H/2-b[3]*z,y1:H-120-H/2-b[1]*z}}
+const clampR=(v,a,b,dim)=>v<a?a-rubber(a-v,dim):v>b?b+rubber(v-b,dim):v;
+stage.addEventListener('pointerdown',e=>{moved=false;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===1){drag={sx:e.clientX,sy:e.clientY,ox:cam.x.v,oy:cam.y.v,h:[[e.clientX,e.clientY,performance.now()]],on:false};cam.x.jump(cam.x.v);cam.y.jump(cam.y.v)}
+ else if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:cam.z.v};drag=null;moved=true}});
+addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&ptr.size===2){const [a,b]=[...ptr.values()];zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,true);return}
+ if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ if(!drag.on&&Math.hypot(dx,dy)>8){drag.on=true;moved=true;stage.classList.add('grabbing','panning')}
+ if(drag.on){const B=bounds();cam.x.jump(clampR(drag.ox+dx,B.x0,B.x1,W));cam.y.jump(clampR(drag.oy+dy,B.y0,B.y1,H));drag.h.push([e.clientX,e.clientY,performance.now()]);if(drag.h.length>6)drag.h.shift();kick()}});
+function up(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+ if(drag&&drag.on){const h=drag.h,a=h[0],b=h[h.length-1],dt=Math.max(1,b[2]-a[2]);let vx=(b[0]-a[0])/dt*1000,vy=(b[1]-a[1])/dt*1000;
+  if(performance.now()-b[2]>80){vx=0;vy=0}
+  const B=bounds();const tx=Math.min(B.x1,Math.max(B.x0,cam.x.v+project(vx))),ty=Math.min(B.y1,Math.max(B.y0,cam.y.v+project(vy)));
+  cam.x.set(tx,.6,1,vx);cam.y.set(ty,.6,1,vy);kick()}
+ drag=null;stage.classList.remove('grabbing','panning')}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+function zoomAt(sx,sy,nz,now){nz=Math.max(.25,Math.min(2.2,nz));const z=now?cam.z.v:cam.z.t,x=now?cam.x.v:cam.x.t,y=now?cam.y.v:cam.y.t;
+ const wx=(sx-W/2-x)/z,wy=(sy-H/2-y)/z,nx=sx-W/2-wx*nz,ny=sy-H/2-wy*nz;
+ if(now){cam.z.jump(nz);cam.x.jump(nx);cam.y.jump(ny)}else{cam.z.set(nz,.4,1);cam.x.set(nx,.4,1);cam.y.set(ny,.4,1)}kick()}
+stage.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,cam.z.v*Math.exp(-e.deltaY*.01),true);
+ else{const B=bounds();cam.x.jump(Math.min(B.x1,Math.max(B.x0,cam.x.v-e.deltaX)));cam.y.jump(Math.min(B.y1,Math.max(B.y0,cam.y.v-e.deltaY)));kick()}},{passive:false});
+document.getElementById('zIn').onclick=()=>zoomAt(W/2,H/2,cam.z.t*1.3);
+document.getElementById('zOut').onclick=()=>zoomAt(W/2,H/2,cam.z.t/1.3);
+document.getElementById('zFit').onclick=()=>fit();
+document.getElementById('vAll').onclick=()=>{state.mode='all';layout();fit()};
+document.getElementById('vFocus').onclick=()=>{state.mode='focus';if(state.sel){const s=byId[state.sel];state.exp=s.p==='core'?s.id:s.p&&s.p!=='core'?s.p:state.exp}layout();fit()};
+
+// render loop
+let raf=0,last=0;
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(t){raf=0;const dt=Math.min(.05,last?(t-last)/1000:1/60);last=t;let busy=false;
+ for(const n of NODES){if(!n.x.step(dt))busy=true;if(!n.y.step(dt))busy=true;if(!n.o.step(dt))busy=true;if(!n.sc.step(dt))busy=true}
+ if(!cam.x.step(dt))busy=true;if(!cam.y.step(dt))busy=true;if(!cam.z.step(dt))busy=true;if(!sp.step(dt))busy=true;
+ draw();if(busy||drag||pinch||sd)raf=requestAnimationFrame(tick);else last=0}
+function draw(){const z=cam.z.v,ox=W/2+cam.x.v,oy=H/2+cam.y.v;
+ world.style.transform=`translate(${ox}px,${oy}px) scale(${z})`;
+ const g=24*z;stage.style.backgroundSize=`${g}px ${g}px`;stage.style.backgroundPosition=`${ox}px ${oy}px`;
+ for(const n of NODES){const o=Math.max(0,Math.min(1,n.o.v));n.el.style.transform=`translate(${n.x.v}px,${n.y.v}px) translate(-50%,-50%) scale(${n.sc.v})`;n.el.style.opacity=o;
+  if(n.pa){const p=byId[n.p],px=p.x.v,py=p.y.v,cx=n.x.v,cy=n.y.v;let d;
+   if(n.p==='core')d=`M${px},${py}L${cx},${cy}`;else{const L=Math.hypot(px,py)||1,len=Math.hypot(cx-px,cy-py)*.55;d=`M${px},${py}Q${px+px/L*len},${py+py/L*len} ${cx},${cy}`}
+   n.pa.setAttribute('d',d);n.pa.style.opacity=n.p==='core'?1:o*.55}}
+ const m=mobile(),p=sp.v;sheet.style.transform=m?`translateY(${(1-p)*(sheet.offsetHeight+24)}px)`:`translateX(${(1-p)*(sheet.offsetWidth+28)}px)`}
+
+const bar=document.querySelector('.bar');function place(){sheet.style.top=mobile()?'':(bar.offsetHeight+10)+'px'}
+new ResizeObserver(()=>{W=innerWidth;H=innerHeight;place();measure();fit()}).observe(document.body);
+measure();layout();
+NODES.forEach(n=>{n.x.jump(n.x.t);n.y.jump(n.y.t);n.o.jump(n.o.t);n.sc.jump(n.sc.t)});
+fit();cam.x.jump(cam.x.t);cam.y.jump(cam.y.t);cam.z.jump(cam.z.t);draw();
+}
+</script>
+</body>
+</html>
