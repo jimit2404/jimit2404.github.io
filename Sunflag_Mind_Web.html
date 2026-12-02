@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunflag Iron and Steel Mind Web | Avalon Investments</title>
+<style>
+/* VOICE work: an analyst's map of one company, calm and exact, every figure sourced
+   IDEA an Apple-style spatial canvas: a living mind web you grab, fling and zoom, with a glass detail sheet
+   PICTURE the web itself: company core, branches, leaves, links that grow out of their parent
+   COLOUR white ground, graphite ink, one colour per vertical (v1 blue, v2 green, v3 orange, v4 purple), graphite for cross-cutting
+   TYPE system UI (SF on Apple devices), tight tracking on large type, near-zero on body
+   LAYOUT full-screen canvas under a translucent bar; detail sheet from the right on laptops, from the bottom on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0d);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--hair:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.14));--card:light-dark(#ffffff,#1c1c1e);--fill:light-dark(#f2f2f4,#2c2c2e);--dot:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.09));--mat:light-dark(rgba(255,255,255,.7),rgba(30,30,32,.68));--matx:light-dark(rgba(250,250,252,.82),rgba(28,28,30,.8));--v1:light-dark(#0066cc,#4aa3ff);--v2:light-dark(#178a4c,#3ddc84);--v3:light-dark(#d26400,#ff9f0a);--v4:light-dark(#8944ab,#bf5af2);--nx:light-dark(#48484a,#c7c7cc);--sh:light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(var(--dot) 1px,transparent 1.3px)}
+.stage.grabbing{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.links{position:absolute;left:0;top:0;overflow:visible;width:1px;height:1px;pointer-events:none}
+.links path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.n{position:absolute;left:0;top:0;width:max-content;border:0;padding:0;background:none;cursor:pointer;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.n.off{pointer-events:none}
+.n .in{display:block;transition:transform .12s ease-out,box-shadow .2s;border-radius:999px}
+.n:active .in{transform:scale(.96)}
+.panning .n:active .in{transform:none}
+.n:focus-visible{outline:none}
+.n:focus-visible .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c,var(--v1))}
+.lf .in{display:flex;align-items:center;gap:8px;max-width:180px;padding:9px 14px 9px 12px;background:var(--card);border:1px solid var(--hair);font-size:14px;line-height:1.25;font-weight:500;text-align:left;box-shadow:0 1px 2px var(--sh)}
+.lf .in i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.lf.sel .in{background:var(--c);color:var(--bg);border-color:transparent}
+.lf.sel .in i{background:var(--bg)}
+.l1 .in{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px 18px 12px 14px;background:var(--card);border:1.5px solid var(--c);border-radius:20px;text-align:left;box-shadow:0 2px 10px var(--sh)}
+.l1 .in i{grid-row:span 2;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.l1 b{font-size:16px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.l1 small{font-size:13px;color:var(--mut);white-space:nowrap}
+.l1.open .in,.l1.sel .in{background:var(--c);color:var(--bg)}
+.l1.open small,.l1.sel small{color:var(--bg);opacity:.85}
+.l1.open .in i,.l1.sel .in i{background:var(--bg)}
+.core .in{width:310px;padding:20px 22px;border-radius:26px;background:var(--ink);color:var(--bg);text-align:left;box-shadow:0 10px 30px var(--sh)}
+.core .h{display:block;margin:0;font-size:26px;line-height:1.05;letter-spacing:-.025em;font-weight:700}
+.core .dsc{display:block;margin:6px 0 14px;font-size:13px;line-height:1.35;opacity:.75}
+.mixl,.kf{text-align:left}.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.mix i{display:block}
+.mixl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;opacity:.9}
+.mixl span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.mixl span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent)}
+.kf b{display:block;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+.kf span{font-size:13px;opacity:.7}
+.core.sel .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink),0 10px 30px var(--sh)}
+.bar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--hair)}
+.brand{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink);text-decoration:none;white-space:nowrap}.bsep{width:1px;height:16px;background:var(--hair)}.bar h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.015em;margin-right:auto;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.seg{display:flex;padding:2px;border-radius:10px;background:var(--fill)}
+.seg button{border:0;background:none;padding:6px 12px;min-height:32px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--sh)}
+.seg button:active{transform:scale(.97)}
+.dock{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--hair);box-shadow:0 4px 16px var(--sh)}
+.dock button{width:44px;height:40px;border:0;border-radius:10px;background:none;font-size:20px;cursor:pointer}
+.dock button.t{width:auto;padding:0 12px;font-size:14px;font-weight:500}
+.dock button:active{background:var(--fill);transform:scale(.95)}
+.hint{position:fixed;left:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;font-size:13px;color:var(--mut);padding:8px 12px;border-radius:12px;background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--hair)}
+.sheet{position:fixed;z-index:6;top:64px;right:12px;bottom:12px;width:min(430px,46vw);display:flex;flex-direction:column;border-radius:22px;background:var(--matx);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);border:1px solid var(--hair);box-shadow:0 20px 60px var(--sh),0 2px 8px var(--sh);will-change:transform}
+.sheet[inert]{visibility:hidden}
+.sh{padding:16px 18px 12px 20px;display:flex;align-items:flex-start;gap:10px;cursor:grab;touch-action:none;border-bottom:1px solid var(--hair)}
+.grip{display:none}
+.sh .tt{flex:1}
+.kick{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--c)}
+.sh h3{margin:0;font-size:24px;line-height:1.1;letter-spacing:-.022em;font-weight:700;text-wrap:balance}
+.x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);font-size:18px;line-height:1;cursor:pointer;color:var(--mut)}
+.x:active{transform:scale(.92)}
+.sb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 24px}
+.sb>*+*{margin-top:16px}
+.lead{margin:0;font-size:16px;line-height:1.5}
+.plain{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.plain b{font-size:13px;color:var(--c)}
+.plain p{margin:2px 0 0;font-size:15px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.st{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--hair)}
+.st span{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.st b{display:block;font-size:20px;letter-spacing:-.02em;font-weight:650;white-space:nowrap;margin-top:2px}
+.st em{display:block;font-style:normal;font-size:13px;color:var(--mut);line-height:1.3}
+figure{margin:0}
+figcaption,.cap{font-size:14px;font-weight:600;margin:0 0 8px}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.br span{line-height:1.25}
+.br b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:5.5em}
+.trk{position:relative;height:15px}
+.trk i{position:absolute;left:0;top:0;height:9px;border-radius:5px;background:var(--c)}
+.trk i.g{top:11px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 40%,transparent)}
+.note{margin:6px 0 0;font-size:13px;color:var(--mut);line-height:1.4}
+.cg{display:flex;gap:4px;align-items:flex-end}
+.cc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.cc b{font-weight:600;font-variant-numeric:tabular-nums}
+.cb{height:110px;width:100%;display:flex;align-items:flex-end}
+.cb i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--c) 35%,transparent)}
+.cc.hi .cb i{background:var(--c)}
+.cc span{color:var(--mut);line-height:1.15;text-align:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:6px 5px;border-bottom:1px solid var(--hair)}
+td{padding:7px 5px;border-bottom:1px solid var(--hair);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.wordy td,.wordy th{text-align:left;white-space:normal}
+.flow{list-style:none;margin:0;padding:0;counter-reset:f}
+.flow li{position:relative;padding:0 0 14px 34px;counter-increment:f}
+.flow li::before{content:counter(f);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--bg);font-size:13px;font-weight:700;display:grid;place-items:center}
+.flow li::after{content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--hair)}
+.flow li:last-child::after{display:none}
+.flow b{display:block;font-size:15px}
+.flow span{font-size:14px;color:var(--mut);line-height:1.4}
+.time li::before{content:none}
+.time li{padding-left:76px}
+.time li>i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;font-weight:650;color:var(--c);white-space:nowrap}
+.time li::after{display:none}
+.list{margin:0;padding-left:18px;font-size:15px;line-height:1.5}
+.list li+li{margin-top:6px}
+.list li::marker{color:var(--c)}
+.kids{display:flex;flex-wrap:wrap;gap:6px}
+.kids button{border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:7px 12px;min-height:36px;font-size:14px;font-weight:500;cursor:pointer}
+.kids button:active{transform:scale(.96)}
+.src{font-size:13px;color:var(--mut);line-height:1.45;margin:0;padding-top:12px;border-top:1px solid var(--hair)}
+.src a{color:var(--v1)}
+@media(max-width:860px){.legend{display:none}}
+@media(max-width:640px){.bar h2{font-size:16px}.hint{display:none}.sheet{left:0;right:0;bottom:0;top:auto;width:auto;height:68%;border-radius:22px 22px 0 0;border-bottom:0}.grip{display:block;position:absolute;left:50%;top:6px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--hair)}.sh{padding-top:20px;position:relative}.sb{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}.core .in{width:280px}}
+@media(prefers-reduced-transparency:reduce){.bar,.dock,.hint,.sheet{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){.sheet,.bar,.dock{border-color:var(--ink)}.lf .in{border-color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.n .in,.seg button,.kids button{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://avaloninvestments.in" target="_blank" rel="noopener">Avalon Investments</a><span class="bsep" aria-hidden="true"></span><h2 id="hTitle"></h2>
+  <div class="legend" id="legend" aria-hidden="true"></div>
+  <div class="seg" role="group" aria-label="View"><button id="vFocus" aria-pressed="true">Focus</button><button id="vAll" aria-pressed="false">Whole web</button></div>
+</header>
+<div class="stage" id="stage"><div class="world" id="world"><svg class="links" id="links" aria-hidden="true"></svg></div></div>
+<div class="hint">Tap a node to open it. Drag to move, pinch or ⌘-scroll to zoom.</div>
+<div class="dock" role="group" aria-label="Zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="zFit" class="t">Fit</button></div>
+<aside class="sheet" id="sheet" role="dialog" aria-labelledby="sTitle" inert>
+  <div class="sh" id="sHead"><span class="grip"></span><div class="tt"><p class="kick" id="sKick"></p><h3 id="sTitle"></h3></div><button class="x" id="sClose" aria-label="Close">×</button></div>
+  <div class="sb" id="sBody"></div>
+</aside>
+<script>
+{
+// ===== DATA: replace COMPANY, SRC and NODES. Keep everything below the next marker unchanged. =====
+const COMPANY={
+ name:'Sunflag Iron and Steel',short:'Sunflag Iron and Steel',
+ desc:'One integrated special-steel plant at Bhandara. Alloy bars for cars, plus a super-alloy bet on jets, rockets and reactors, and a large investment stake on the side.',
+ legend:[['Auto and engineering','v1'],['Non-auto and strategic','v2'],['Super alloys','v3'],['Captive resources','v4'],['Cross-cutting','nx']],
+ mix:[{label:'Auto and engineering',pct:72,c:'v1'},{label:'Non-auto and strategic',pct:28,c:'v2'}],
+ kf:[['₹4,144 cr','TTM revenue'],['₹219 cr','TTM PAT'],['₹6,749 cr','Market cap']]};
+const SRC='Company filings and reported financials, CARE Ratings rationale Nov 2024, CRISIL Ratings 2023 and Nov 2025, FY26 directors report.';
+const NODES=[
+{id:'core',p:null,label:'Sunflag',d:{k:'Company at a glance',t:'Sunflag Iron and Steel Company',
+ lead:'A Nagpur-headquartered maker of special and alloy steel bars and wire rods, with one integrated plant at Bhandara, Maharashtra. About 70 to 75% of sales go to the auto chain. A super-alloy facility aims at defence, space and nuclear, and a stake in Lloyds Metals and Energy sits on the balance sheet.',
+ stats:[['Market cap','₹6,749 cr','Price ₹374.5'],['TTM revenue','₹4,144 cr','+9.9% vs FY26 base'],['TTM EBITDA','₹494 cr','11.9% margin'],['TTM PAT','₹219 cr','EPS ₹12.16'],['P/E','30.8x','3-yr median 25.7x'],['EV/EBITDA','13.4x','3-yr median 13.8x'],['Promoter','51.16%','No pledge'],['Net debt','₹26 cr','Latest balance sheet']],
+ bars:[
+  {t:'Revenue by vertical (share of sales)',r:[['Auto and engineering',72,null,'about 72%'],['Non-auto and strategic',28,null,'about 28%']],n:'Derived: midpoint of the 70 to 75% auto and 25 to 30% non-auto range given by CARE Ratings (Nov 2024). The company does not report segments. Super alloys sit inside non-auto and their revenue is not disclosed.'},
+  {t:'Q2 FY27 revenue (₹ cr)',r:[['Revenue',1122,973,'1,122 (+15.3%)']],n:'Thin bar is Q2 FY26.'},
+  {t:'Q2 FY27 profits (₹ cr)',r:[['EBITDA',119,101,'119 (+17.6%)'],['PBT',79,59,'79 (+32.9%)'],['PAT',59,46,'59 (+29.2%)']],n:'Thin bar is Q2 FY26. QoQ, PAT fell 10.9% on flat EBITDA.'}],
+ time:[['1984','Incorporated as an automotive steel supplier at Nagpur and Bhandara.'],['FY22','Super-alloy facility commissioned (CARE). Company filings list completion in FY23.'],['FY23','Arbitration settlement with Lloyds Metals: ₹1,193 cr exceptional gain and an 11.89% stake in Lloyds Metals and Energy.'],['FY25','Blooming mill commissioned, 71.34 MW solar JV starts supplying power.'],['Nov 2025','CRISIL assigns AA- Stable to bank facilities.'],['Apr to May 2026','Bhivkund coal lease executed (21 Apr). Tambia South coal block won (14 May).'],['Nov 2026','Q2 FY27 results: revenue ₹1,122 cr, PAT ₹59 cr.']],
+ src:SRC}},
+
+/* ---------- V1 AUTO AND ENGINEERING ---------- */
+{id:'v1',p:'core',label:'Auto and engineering',s:'about 70 to 75% of sales',c:'v1',a:180,d:{lead:'The core business: alloy, carbon and spring steel bars and wire rods that car, truck and engineering makers turn into shafts, gears, axles and springs. Rolled products are about 90% of net sales (CARE, FY24).',
+ stats:[['Share of sales','70 to 75%','CARE, FY24 to H1FY25'],['Rolled production FY26','4.68 lakh t','+4.1% YoY'],['Top 10 customers','25 to 30%','of revenue'],['Realisation H1FY25','₹76,713/t','vs ₹80,226 in FY24']],
+ src:'CARE Ratings rationale Nov 2024; FY26 directors report.'}},
+{id:'v1a',p:'v1',label:'What it is',d:{plain:'Think of the hidden metal inside a car engine and gearbox. Sunflag melts raw metal, rolls it into long bars, and sells them by weight to factories that carve them into the parts. The skill is in the recipe, so the bar does not crack under years of shaking and heat.',
+ lead:'The plant takes iron ore and scrap through sponge iron and a mini blast furnace, melts it in a steel shop, and rolls it into finished bars and rods. It sells to factories, not consumers, through eight sales offices into 19 states and 12 countries. Exports are just over 1% of turnover.',
+ src:'Company filings and reported financials; CARE Nov 2024.'}},
+{id:'v1b',p:'v1',label:'Products',d:{lead:'Flat bars, round bars, bright bars and wire rods in carbon, alloy, spring and stainless steels. Made to BIS, DIN, JIS, ASTM and EN specifications.',
+ list:['Bars and wire rods: the bulk of sales, rolled products about 90% of net sales (CARE FY24)','Alloy steel wire for auto parts: made by the 49% joint venture Ramesh Sunwire, which bought ₹32.7 cr of wire rods from Sunflag in FY26 (related party)','Entry ticket is certification: ISO 9001, IATF 16949 (auto), AS 9100D (aerospace), NADCAP'],
+ src:'Company filings and reported financials; FY26 directors report; CARE Nov 2024.'}},
+{id:'v1c',p:'v1',label:'Volumes and prices',d:{lead:'Volume has crept up each year while the price per tonne has slipped, so revenue growth in FY24 and FY25 was thin.',
+ tables:[{t:'Production, FY25 vs FY26',h:['Item','FY25','FY26','YoY'],r:[['Rolled products','4,49,117','4,67,540','+4.1%'],['Steel melting','4,79,429','4,97,506','+3.8%'],['Hot metal','4,02,530','4,71,652','+17.2%'],['Sponge iron','1,52,937','1,56,397','+2.3%']],n:'Tonnes. YoY derived from reported production.'},
+ {t:'Revenue per tonne of rolled production',h:['Period','₹/tonne','Basis'],r:[['FY24','80,226','CARE'],['H1 FY25','76,713','CARE'],['FY26','about 84,250','Derived']],n:'CARE figures are net realisation. FY26 is revenue divided by rolled production, a rough guide only. Revenue includes by-products and is divided by production, not sales volume.'}],
+ src:'FY26 directors report; CARE Nov 2024; company filings and reported financials.'}},
+{id:'v1d',p:'v1',label:'Capacity',d:{lead:'The rolling mill grew from 4 to 5 lakh tonnes a year after the blooming mill. Production is already near that ceiling.',
+ tables:[{t:'Installed capacity vs FY26 output',h:['Stage','Capacity','FY26','Used'],r:[['Rolling mill','5.00','4.68','94%'],['Melt shop','5.25','4.98','95%']],n:'Figures in lakh tonnes a year. Used is derived. Rolling capacity is from CARE (Nov 2024); melt shop capacity is the 2023 CRISIL figure and may be dated. Mini blast furnace was 2,40,000 t in 2023, but FY26 hot metal output was 4,71,652 t, so that capacity must have been raised. Current figure not disclosed in sources used.'}],
+ list:['Captive power plant of 32 MW (CRISIL 2023) plus solar: 71.34 MW JV and 11 MW PPA','Growth now needs new capacity or a richer mix, not just more hours on the existing lines'],
+ src:'CARE Nov 2024; CRISIL 2023; FY26 directors report.'}},
+{id:'v1e',p:'v1',label:'Customers',d:{lead:'Concentrated in the auto chain. The auto share is 70 to 75% of sales and the top 10 customers give 25 to 30% of revenue. Customer names are not disclosed in the sources used.',
+ list:['Cyclical exposure: a weak year for vehicles hits volume and price together','Realisation lags raw material prices by one to two months (CARE)','The company is trying to dilute this through non-auto grades and super alloys'],
+ src:'CARE Nov 2024.'}},
+{id:'v1f',p:'v1',label:'Outlook and record',d:{lead:'Management expects demand from infrastructure, manufacturing, defence and renewables. No numeric guidance is on file.',
+ time:[['FY24','Revenue ₹3,415 cr, down 2.1%. EBITDA margin 11.0%.'],['FY25','Revenue ₹3,536 cr, up 3.5%. Margin 11.0%.'],['FY26','Revenue ₹3,939 cr, up 11.4%. Margin 12.1%.'],['TTM','Revenue ₹4,144 cr, margin 11.9%.']],
+ list:['Honest read: three years of flat to mid-single-digit growth, then a better FY26 and H1 FY27. The recovery is young.'],
+ src:'Company filings and reported financials; FY26 directors report.'}},
+
+/* ---------- V2 NON-AUTO AND STRATEGIC ---------- */
+{id:'v2',p:'core',label:'Non-auto and strategic',s:'about 25 to 30% of sales',c:'v2',a:0,d:{lead:'Steel for railways, heavy engineering, bearings, oil and gas, and defence. Higher spec, smaller lots, stickier customers once a grade is approved.',
+ stats:[['Share of sales','25 to 30%','CARE, FY24 to H1FY25'],['New grades FY25','4 families','bearing, duplex, PH, tool']],
+ src:'CARE Nov 2024; company filings and reported financials.'}},
+{id:'v2a',p:'v2',label:'What it is',d:{plain:'The same steel plant, but making the fussier orders. A railway wheel axle or a warship beam has to pass tougher tests than a car bar, so the customer rarely switches once you are approved.',
+ lead:'Serves railways, heavy engineering, bearings, oil and gas and defence components from the same Bhandara site. The blooming mill lets it roll larger cross-sections that the older mills could not.',
+ src:'Company filings and reported financials; FY26 directors report.'}},
+{id:'v2b',p:'v2',label:'New grades',d:{lead:'Grades developed in FY25 to reach new markets.',
+ list:['Bearing grades','Duplex and super duplex stainless steel','Precipitation hardening steel','Tool steels','Warship bulb bars, railway and defence components'],
+ src:'Company filings and reported financials.'}},
+{id:'v2c',p:'v2',label:'Blooming mill',d:{lead:'Commissioned in FY25. Lifted rolling capacity from 4 to 5 lakh tonnes a year and opened bigger sections for rail, heavy engineering and defence. Downstream equipment on the HV mill (hot saws, ultrasonic testing, shot blasting) was still being installed in the latest filing set.',
+ src:'CARE Nov 2024; company filings and reported financials.'}},
+{id:'v2d',p:'v2',label:'Daido tie-up',d:{lead:'Japan Daido Steel holds 10% of Sunflag and is its second largest holder after the promoter group. Sunflag owns 17.56% of the joint venture Daido D.M.S. India, which makes die and mould steel.',
+ tables:[{t:'Daido D.M.S. India, FY26',h:['Item','₹ cr'],r:[['Total income','73.9'],['Net loss','2.8']],n:'Source: FY26 directors report, converted from lakh.'}],
+ src:'Company filings and reported financials; FY26 directors report.'}},
+
+/* ---------- V3 SUPER ALLOYS ---------- */
+{id:'v3',p:'core',label:'Super alloys',s:'revenue not disclosed',c:'v3',a:90,d:{lead:'A facility inside the Bhandara plant for nickel alloys and aerospace-grade steels. Approved by space, defence and nuclear buyers, with initial orders received. No revenue figure is given anywhere in the filings used.',
+ src:'Company filings and reported financials; CARE Nov 2024.'}},
+{id:'v3a',p:'v3',label:'What it is',d:{plain:'Metals that stay strong when glowing red hot. Inside a jet engine or a nuclear reactor, ordinary steel would go soft. These are made in tiny, tightly checked batches and priced far above normal bars.',
+ lead:'Used in jet engines, nuclear reactors, space vehicles and ultra-supercritical power plants. Facility commissioned in FY22 per CARE (company filings list FY23).',
+ src:'Company filings and reported financials; CARE Nov 2024.'}},
+{id:'v3b',p:'v3',label:'Approvals',d:{lead:'Vendor approvals already in hand.',
+ tables:[{t:'Qualified buyers',h:['Buyer','Type'],r:[['ISRO (VSSC, LPSC)','Space'],['HAL','Aerospace'],['Brahmos','Missiles'],['DRDO','Defence'],['Nuclear Fuel Corporation','Nuclear'],['Collins Aerospace','Global aerospace'],['GE Gas and Power','Global power']],n:'Initial orders received for aerospace steels and nickel alloys, per company filings. Order sizes not disclosed.'}],
+ src:'Company filings and reported financials.'}},
+{id:'v3c',p:'v3',label:'Policy support',d:{lead:'Agreements signed with the Ministry of Steel under the PLI scheme for four specialty-steel product categories. The scheme outlay is ₹6,322 cr across the industry. Sunflag-specific incentive amounts are not disclosed.',
+ src:'Company filings and reported financials.'}},
+{id:'v3d',p:'v3',label:'Honest read',d:{lead:'This is the thesis people will pay for, and it is the least measured part of the company.',
+ list:['No revenue, volume or margin for super alloys in the FY26 report, which only says the company is expanding in aerospace, defence, nuclear and super alloys','Approval to order to repeat volume takes years in these programmes','Inventory and working capital may stretch if inputs are imported (CARE flags the operating cycle of about 75 days and inventory of 104 days in FY24)','Ask on the next call: order book, qualified part numbers and capacity of the facility'],
+ src:'FY26 directors report; CARE Nov 2024.'}},
+
+/* ---------- V4 CAPTIVE RESOURCES ---------- */
+{id:'v4',p:'core',label:'Captive resources',s:'mines and power',c:'v4',a:270,d:{lead:'The long-running plan to own the coal, iron ore and power that feed the plant. Raw materials are the largest cost, so each mine won would lower and steady the cost base. Only one coal mine operates today.',
+ stats:[['Raw material cost','60 to 65%','of revenue'],['Belgaon coal FY26','1.04 lakh t','vs 1.18 lakh t FY25'],['Captive power FY26','15.8 cr kWh','vs 15.5 cr FY25'],['Mine projects','10','1 producing']],
+ src:'Company filings and reported financials; FY26 directors report.'}},
+{id:'v4a',p:'v4',label:'Coal',d:{lead:'Only Belgaon produces. Two new blocks are the near-term prize.',
+ tables:[{t:'Coal blocks',h:['Block','Size','Status'],r:[['Belgaon','383.56 ha','Producing, underground. Reserves 8.15 MT, about 3.5 MT extractable. FY26 output 1,03,860 t, down 11.9%'],['Tambia South','1,490 ha','Won in auction 14 May 2026. Agreement signed 15 May. Other compliances in progress'],['Bhivkund','802 ha','Mining lease executed 21 Apr 2026. NOC and other clearances pending'],['Khappa and Extn.','n/a','De-allocated in 2014. Closure depends on bank guarantee and compensation decision']],w:1}],
+ src:'FY26 directors report; company filings and reported financials.'}},
+{id:'v4b',p:'v4',label:'Iron ore and others',d:{lead:'Several iron ore and mineral leads, mostly slowed by forest clearances and court cases.',
+ tables:[{t:'Iron ore and minerals',h:['Block','Size','Status'],r:[['Bajna iron ore','96 ha','Forest rights cleared. Stage I forest clearance pending. EC and Stage I expected by end Sep 2026'],['Surjagad 6 iron ore','658 ha','Licence executed 5 May 2025. Exploration began 29 May 2026'],['Lohardongri iron ore','35.73 ha','PIL on forest land pending in High Court'],['Bande iron ore','236.75 ha','No status given'],['Navegaon manganese','48.78 ha','Lease lapse sub judice'],['Warpani manganese','1,419.65 ha','No status given'],['Surajpura phosphorite','1,027.29 ha','LOI 13 Feb 2026. Survey done, report in progress']],w:1,n:'Bajna dates are as stated in the FY26 report. Whether the end Sep 2026 target was met is not confirmed in the sources used.'}],
+ src:'FY26 directors report.'}},
+{id:'v4c',p:'v4',label:'Power',d:{lead:'Fixed-cost solar is replacing part of the grid bill.',
+ stats:[['Captive plant','32 MW','CRISIL 2023'],['Solar JV','71.34 MW','31.2% stake, Yavatmal'],['Solar PPA','11 MW','36.27% stake, Dhule']],
+ list:['The solar JV earned ₹4.6 cr profit on ₹52.7 cr income in FY26 (directors report)','Target: cut power consumption from the grid by about 10% by 2026 using renewables'],
+ src:'FY26 directors report; company filings and reported financials.'}},
+{id:'v4d',p:'v4',label:'Reality check',d:{lead:'Mining has been a long and expensive learning curve.',
+ list:['Four mine developments are suspended and three cancelled and under legal challenge (forensic review of filings)','Supreme Court de-allocated three coal blocks in 2014, still unresolved on compensation','Raw material share: company filings say 60 to 65% of revenue, CARE says 70 to 80% of total costs. Different bases, same message: input prices decide margins','Treat each new block as an option, not a number, until a mine produces'],
+ src:'Company filings and reported financials; CARE Nov 2024.'}},
+
+/* ---------- MOAT AND VALUE CHAIN ---------- */
+{id:'mv',p:'core',label:'Moat and value chain',s:'one site, many approvals',c:'nx',a:225,d:{lead:'The edge is integration on one site plus years of customer approvals. The weak spot is that everything sits on that one site.',
+ src:'Company filings and reported financials; CARE Nov 2024.'}},
+{id:'mv1',p:'mv',label:'Production chain',d:{flow:[['Iron source','Sponge iron (1.56 lakh t) and mini blast furnace hot metal (4.72 lakh t) in FY26.'],['Melting','Steel melt shop and vacuum induction melting for super alloys. 4.98 lakh t in FY26.'],['Rolling','Blooming mill, bar and wire rod mills. 4.68 lakh t of rolled products.'],['Finishing','Bright bars, wire and cut lengths, tested to auto and aerospace specs.'],['Sale','Eight offices, 19 states, 12 countries. Factories buy by the tonne.']],
+ src:'FY26 directors report; company filings and reported financials.'}},
+{id:'mv2',p:'mv',label:'Entry barriers',d:{lead:'Approvals take years and a failed batch costs the customer far more than the steel.',
+ list:['ISO 9001, IATF 16949, AS 9100D and NADCAP certificates','Vendor approvals from ISRO, HAL, DRDO, Brahmos, Collins, GE','Integrated chain from ore to bar protects against buying billets at the wrong price','Long track record: 40 years with the auto industry'],
+ src:'Company filings and reported financials.'}},
+{id:'mv3',p:'mv',label:'Raw materials',d:{lead:'Raw materials are 60 to 65% of revenue (company filings). Finished prices follow input prices with a one to two month lag (CARE).',
+ tables:[{t:'Inputs',h:['Input','Source','Note'],r:[['Iron ore and fines','Bought, captive leads','Largest cost group'],['Coking coal, coal fines, lam coke','Part imported, Belgaon mine','Mine output fell in FY26'],['Ferro alloys','Part imported','Key for alloy grades'],['Refractories, fluorspar','Part imported','Forex sensitive']],w:1,n:'Source: CARE Nov 2024; FY26 directors report.'}],
+ src:'CARE Nov 2024; company filings and reported financials.'}},
+{id:'mv4',p:'mv',label:'Footprint',d:{lead:'One manufacturing site at Warthi, Bhandara, about 70 km from Nagpur. A fire, a long power failure or a labour dispute at that site stops the whole company. Rolling and melting are about 94 to 95% used, so spare room is limited.',
+ src:'CARE Nov 2024; derived use from FY26 production.'}},
+
+/* ---------- STRUCTURE AND PEOPLE ---------- */
+{id:'sp',p:'core',label:'Structure and people',s:'promoter-run, Daido partner',c:'nx',a:315,d:{lead:'A family-promoted company with a Japanese strategic partner. Governance is the main reason for a discount, and the votes show it.',
+ src:'Company filings and reported financials.'}},
+{id:'sp1',p:'sp',label:'Group structure',d:{flow:[['Sunflag Iron and Steel','Listed parent. Sole plant at Bhandara. Registered office in Nagpur.'],['Subsidiaries','Sunflag Power (hydro project, Uttarakhand, sub judice since 2023), Khappa Coal Company (block de-allocated), Sunflag Foundation (CSR).'],['Joint ventures','Daido D.M.S. India (17.56%), Ramesh Sunwire (49%), ReNew Green MPR Three (31.2%), Sunsure Solarpark Thirty Seven (36.27%).'],['Investment','11.89% of Lloyds Metals and Energy, received through an arbitration settlement.']],
+ src:'Company filings and reported financials; FY26 directors report.'}},
+{id:'sp2',p:'sp',label:'Ownership',d:{tables:[{t:'Shareholding, % of shares',h:['Holder','J25','S25','D25','M26','J26','S26'],r:[['Promoter','51.16','51.16','51.16','51.16','51.16','51.16'],['FII','0.60','0.65','0.47','0.54','0.86','0.70'],['DII','0.19','0.18','0.17','0.04','0.21','0.37'],['Public','48.06','48.02','48.21','48.26','47.77','47.78']],n:'Quarter-end columns, Jun 2025 to Sep 2026. Promoter pledge is 0%. About 56,000 shareholders in Sep 2026. Institutions together hold about 1%.'},
+ {t:'Largest named holders, Sep 2026',h:['Holder','%'],r:[['Sunflag Ltd (promoter)','36.21'],['Daido Steel Co Ltd','10.00'],['Suhrit Ravi Bhushan Bhardwaj (promoter)','7.33'],['Dhirendra Bhupendra Sanghavi','7.11'],['Supra Corporation Ltd (promoter)','4.73']]}],
+ src:'Company filings and reported financials.'}},
+{id:'sp3',p:'sp',label:'Credit rating',d:{lead:'Strong standing with lenders for a company this size.',
+ tables:[{t:'Ratings',h:['Agency','Rating','Date'],r:[['CRISIL','AA- Stable (assigned)','Nov 2025'],['CARE','A+ Stable / A1+ (reaffirmed)','Nov 2024']],n:'CARE rated facilities of ₹1,073.98 cr long term and ₹598.65 cr long and short term in Nov 2024. A later CARE press release (Feb 2026) exists but its action is not clear from the extract.'}],
+ src:'CRISIL filing 15 Nov 2025; CARE Ratings Nov 2024.'}},
+{id:'sp4',p:'sp',label:'Forensic findings',d:{lead:'Seven straight clean audit opinions, but a layered balance sheet. Six amber flags in the forensic review of filings.',
+ list:['Equity and profit reshaped by revaluation gains and the ₹1,193 cr LMEL settlement. A 5% move in quoted investment prices swings equity by ₹381.5 cr before tax','Reported borrowings understate obligations: supplier finance up from ₹3.96 cr to ₹22.29 cr, interest-free promoter loans of ₹13.75 cr, exclusive pledge of 74 lakh LMEL shares to Indian Bank','Ten-year operating cash flow of ₹1,878 cr covers only 0.63x of cumulative EBITDA of ₹2,985 cr','Interest of 9% on subsidiary loans waived every year since FY20 while the promoters lend interest-free','Institutions voted 94.21% against the MD reappointment and 67.75% against another promoter director at the Sep 2025 AGM','Recurring CARO exceptions on bank returns not matching books. Audit trail enabled only from Dec 2025 and Jan 2026 after an SAP move'],
+ src:'Company filings and reported financials.'}},
+
+/* ---------- FINANCIAL PULSE ---------- */
+{id:'fp',p:'core',label:'Financial pulse',s:'recovery, rich price',c:'nx',a:45,d:{lead:'Operating profit is improving. Returns on the big equity base are low, and the price already assumes a lot.',
+ src:'Company filings and reported financials.'}},
+{id:'fp1',p:'fp',label:'Quarterly trend',d:{cols:[{t:'Revenue by quarter (₹ cr)',r:[['Q1<br>FY25',895],['Q2<br>FY25',866],['Q3<br>FY25',892],['Q4<br>FY25',883],['Q1<br>FY26',1023],['Q2<br>FY26',973],['Q3<br>FY26',942],['Q4<br>FY26',1001],['Q1<br>FY27',1079],['Q2<br>FY27',1122]]},
+ {t:'PAT by quarter (₹ cr)',r:[['Q1<br>FY25',28],['Q2<br>FY25',41],['Q3<br>FY25',50],['Q4<br>FY25',43],['Q1<br>FY26',63],['Q2<br>FY26',46],['Q3<br>FY26',60],['Q4<br>FY26',34],['Q1<br>FY27',66],['Q2<br>FY27',59]]}],
+ list:['Q2 FY27: revenue +15.3% YoY, EBITDA margin 10.6% (up 20 bps YoY, down 48 bps QoQ)','PBT fell 10.4% QoQ on flat EBITDA, so costs below EBITDA rose (derived, about ₹9 cr swing including other income)','Profit is lumpy: Q4 FY26 PAT of ₹34 cr sat between ₹60 cr and ₹66 cr quarters'],
+ src:'Company filings and reported financials.'}},
+{id:'fp2',p:'fp',label:'Annual and returns',d:{tables:[{t:'Profit and loss (₹ cr)',h:['Year','Rev','Gr.','EBITDA','OPM','PAT','EPS'],r:[['FY22','2,698','+42.6%','398','14.8%','217','12.0'],['FY23','3,488','+29.3%','446','12.8%','1,115','61.9'],['FY24','3,415','-2.1%','375','11.0%','144','8.0'],['FY25','3,536','+3.5%','389','11.0%','162','9.0'],['FY26','3,939','+11.4%','477','12.1%','202','11.2'],['TTM','4,144','+9.9%','494','11.9%','219','12.2']],n:'Rev, EBITDA, PAT in ₹ cr; EPS in ₹. FY23 PAT includes a ₹1,193 cr exceptional gain from the LMEL settlement.'},
+ {t:'Balance sheet and returns',h:['Year','Equity','Debt','Net debt','ROCE','ROE'],r:[['FY24','5,164','727','474','4.8%','2.8%'],['FY25','8,766','624','466','3.2%','1.9%'],['FY26','8,873','524','294','4.0%','2.3%'],['TTM','12,118','393','26','3.1%','1.8%']],n:'Equity has more than doubled since FY24 because the quoted investment is carried at market value. Returns are low on that base, so ROCE and ROE understate the steel business. Net debt is net of cash only.'}],
+ src:'Company filings and reported financials.'}},
+{id:'fp3',p:'fp',label:'Cash flow',d:{tables:[{t:'Cash flow (₹ cr)',h:['Year','Operating CF','Capex','FCF','OCF / PAT'],r:[['FY22','43','339','-296','19.9%'],['FY23','278','168','110','24.9%'],['FY24','244','126','118','170.2%'],['FY25','192','88','104','118.6%'],['FY26','390','128','262','192.8%']],n:'FCF is derived as operating cash flow minus capex. FY23 PAT is distorted by the exceptional gain. Cash conversion has been healthy for three years against a ten-year record of 0.63x OCF to EBITDA.'}],
+ src:'Company filings and reported financials; forensic review of filings.'}},
+{id:'fp4',p:'fp',label:'Valuation',d:{lead:'Method: EV/EBITDA for the steel operations, because the business is capital heavy and cyclical, with the investment stake valued separately. P/E is a cross-check. P/B is distorted by the revaluation.',
+ tables:[{t:'Multiples vs own history and industry',h:['Multiple','Now','3-yr','5-yr','Industry'],r:[['P/E','30.8x','25.7x','21.0x','28.2x'],['EV/EBITDA','13.4x','13.8x','13.8x','13.5x'],['P/B','0.6x','0.7x','0.7x','2.2x']],n:'3-yr and 5-yr are own medians. FCF yield 3.9%. PEG of 162 is meaningless on this earnings base.'}],
+ stats:[['Quoted investments','about ₹7,630 cr','Derived: ₹381.5 cr / 5%'],['Market cap','₹6,749 cr','Price ₹374.5']],
+ list:['The derived investment figure (forensic review of filings, FY26) is larger than the whole market cap. That points to a steel business priced near zero, before tax on any sale and before a holding-company discount','Verify against the latest Lloyds Metals share price before relying on it. Part of the stake is pledged to Indian Bank','Reported EV of ₹6,642 cr nets only cash, not the stake, so 13.4x EV/EBITDA overstates what is paid for the steel operations'],
+ src:'Company filings and reported financials.'}},
+{id:'fp5',p:'fp',label:'Peers',d:{tables:[{t:'Special steel and steel products peers',h:['Company','P/E','EV/EB.','OPM','ROCE'],r:[['Sunflag','30.8','13.4','11.9%','3.1%'],['Shyam Met.','27.7','13.6','13.3%','15.5%'],['Kalyani','13.0','8.5','20.4%','14.2%'],['Vardhman Sp.','22.5','17.2','11.0%','15.3%'],['Jindal','40.3','13.9','16.0%','7.6%'],['Median','25.1','13.4','13.6%','14.2%']],n:'Market caps (₹ cr): Sunflag 6,749, Shyam 38,021, Kalyani 3,665, Vardhman 3,628, Jindal 1,15,188. Sunflag margin sits below the median, and ROCE far below, on the equity effect described under Valuation.'}],
+ src:'Company filings and reported financials.'}},
+{id:'fp6',p:'fp',label:'Guidance',d:{lead:'No numeric guidance is on file. There is no guidance record and no concall summary for Sunflag, and no call is scheduled in the next 90 days.',
+ list:['Qualitative only, from the FY26 report: demand expected from infrastructure, manufacturing, defence and renewables; mine acquisitions under evaluation; integrated facilities and specialty focus to create value','Without calls or targets, there is nothing to hold management to. That is itself a point for the next investor interaction'],
+ src:'Company filings and reported financials; FY26 directors report.'}},
+
+/* ---------- WHAT TO WATCH ---------- */
+{id:'ww',p:'core',label:'What to watch',s:'next two quarters',c:'nx',a:135,d:{lead:'Q3 FY27 results are likely around mid February 2027, based on the 13 Feb 2026 date last year.',
+ src:'Company filings and reported financials.'}},
+{id:'ww1',p:'ww',label:'Next 2 quarters',d:{tables:[{t:'Checklist',h:['What to watch','Healthy read'],w:1,r:[['EBITDA margin','Holds 11 to 12%. Q2 FY27 was 10.6%'],['Rolled output and mix','Above about 1.17 lakh t a quarter (FY26 average) with a rising non-auto share'],['PBT to PAT conversion','No more below-EBITDA slippage like Q2 FY27 (PBT -10% QoQ on flat EBITDA)'],['Operating cash flow','OCF at or above PAT, as in FY24 to FY26'],['Mines','Tambia South and Bhivkund clearances move; Bajna Stage I forest clearance'],['Super alloys','First disclosed revenue, orders or capacity'],['Lloyds Metals stake','No further pledge or sale. Watch its share price, since it moves equity']]}],
+ src:'Company filings and reported financials.'}},
+{id:'ww2',p:'ww',label:'Guidance scorecard',d:{lead:'No guidance record exists to score. See the Guidance node.',
+ list:['Delivered: none to score','On track: none to score','Missed: none to score'],
+ src:'Company filings and reported financials.'}},
+{id:'ww3',p:'ww',label:'Bull case',d:{list:['H1 FY27 revenue of ₹2,201 cr is up about 10% on H1 FY26 with EBITDA margin of 10.8%','Cash conversion has been strong for three years, net debt is near zero','Super-alloy approvals could lift mix and margin if orders repeat','Captive coal could lower input cost once Tambia South and Bhivkund produce','The stake in Lloyds Metals may be worth more than the whole company at today price (derived, verify)'],
+ src:'Company filings and reported financials; forensic review of filings. H1 derived: Q1 + Q2 FY27.'}},
+{id:'ww4',p:'ww',label:'Risks',d:{lead:'The direct list.',
+ list:['Valuation: P/E 30.8x vs a 3-year median of 25.7x, for earnings growing 15% a year over three years. The price needs more than the record shows','Returns: ROCE of 3.1% and ROE of 1.8% on reported capital','Governance: heavy institutional votes against the MD, interest waivers, related-party flows, a clean audit but a complex structure','Concentration: 70 to 75% auto, one plant, 94 to 95% used','Disclosure: no segment data, no concalls, no super-alloy numbers','Mining: years of delay, suspended and cancelled projects, unresolved compensation','Equity swings with the price of a stock the company does not control'],
+ src:'Company filings and reported financials; CARE Nov 2024.'}}
+];
+// ===== END DATA =====
+const C={v1:'var(--v1)',v2:'var(--v2)',v3:'var(--v3)',v4:'var(--v4)',nx:'var(--nx)'};
+const byId={};NODES.forEach(n=>byId[n.id]=n);
+const kidsOf=id=>NODES.filter(n=>n.p===id);
+const L1=kidsOf('core');
+NODES.forEach(n=>{n.br=n.p==='core'?n.id:(n.p&&n.p!=='core'?n.p:null);n.col=n.id==='core'?'var(--ink)':C[byId[n.br].c]});
+
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+class S{constructor(v,pos){this.v=v;this.t=v;this.vel=0;this.pos=pos;this.cfg(.4,1)}
+ cfg(r,d){this.k=(2*Math.PI/r)**2;this.c=4*Math.PI*d/r}
+ set(t,r=.4,d=1,vel){this.t=t;this.cfg(r,d);if(vel!=null)this.vel=vel}
+ jump(v){this.v=this.t=v;this.vel=0}
+ step(dt){if(RM.matches&&this.pos){this.jump(this.t);return true}
+  const n=Math.ceil(dt/.004),h=dt/n;for(let i=0;i<n;i++){const a=-this.k*(this.v-this.t)-this.c*this.vel;this.vel+=a*h;this.v+=this.vel*h}
+  const e=this.pos?.05:.001;if(Math.abs(this.vel)<e*4&&Math.abs(this.v-this.t)<e){this.jump(this.t);return true}return false}}
+
+const stage=document.getElementById('stage'),world=document.getElementById('world'),svg=document.getElementById('links'),sheet=document.getElementById('sheet');
+const state={mode:'focus',exp:(L1.find(n=>n.c!=='nx')||L1[0]).id,sel:null};
+const cam={x:new S(0,1),y:new S(0,1),z:new S(.8,1)};
+const sp=new S(0,0);
+let W=innerWidth,H=innerHeight;
+
+document.title=COMPANY.name+' Mind Web | Avalon Investments';document.getElementById('hTitle').textContent=(COMPANY.short||COMPANY.name)+', mapped';
+document.getElementById('legend').innerHTML=COMPANY.legend.map(l=>`<span style="--c:var(--${l[1]})">${l[0]}</span>`).join('');
+// build nodes
+NODES.forEach(n=>{const b=document.createElement('button');b.className='n '+(n.id==='core'?'core':n.p==='core'?'l1':'lf');b.style.setProperty('--c',n.col);b.dataset.id=n.id;b.setAttribute('aria-label',n.label+(n.s?', '+n.s:''));
+ if(n.id==='core'){const k=COMPANY;b.innerHTML=`<span class="in"><span class="h">${k.short||k.name}</span><span class="dsc">${k.desc}</span><span class="mix">${k.mix.map(m=>`<i style="width:${m.pct}%;background:var(--${m.c})"></i>`).join('')}<i style="flex:1;background:color-mix(in srgb,var(--bg) 35%,transparent)"></i></span><span class="mixl">${k.mix.map(m=>`<span style="--c:var(--${m.c})">${m.label} ${m.pct}%</span>`).join('')}</span><span class="kf">${k.kf.map(f=>`<span><b>${f[0]}</b><span>${f[1]}</span></span>`).join('')}</span></span>`}
+ else if(n.p==='core'){b.innerHTML=`<span class="in"><i></i><b>${n.label}</b><small>${n.s}</small></span>`}
+ else b.innerHTML=`<span class="in"><i></i><span>${n.label}</span></span>`;
+ world.appendChild(b);n.el=b;
+ n.x=new S(0,1);n.y=new S(0,1);n.o=new S(n.p&&n.p!=='core'?0:1,0);n.sc=new S(1,0);
+ if(n.p){const pa=document.createElementNS('http://www.w3.org/2000/svg','path');pa.style.stroke=n.p==='core'?'var(--hair)':n.col;svg.appendChild(pa);n.pa=pa}
+ b.addEventListener('click',()=>{if(moved){moved=false;return}tap(n.id)});
+});
+function measure(){NODES.forEach(n=>{n.w=n.el.offsetWidth;n.h=n.el.offsetHeight})}
+
+function visible(n){if(!n.p||n.p==='core')return true;return state.mode==='all'||state.exp===n.p}
+function layout(){
+ const all=state.mode==='all',R1=all?410:300;
+ const tot=NODES.filter(n=>n.p&&n.p!=='core').length;
+ const order=[...L1].sort((a,b)=>a.a-b.a);
+ let acc=-Math.PI*kidsOf(order[0].id).length/tot;
+ const pos={core:[0,0]};
+ order.forEach(p=>{const ks=kidsOf(p.id),w=2*Math.PI*ks.length/tot;let th=all?acc+w/2:p.a*Math.PI/180;
+  pos[p.id]=[Math.cos(th)*R1,Math.sin(th)*R1];p.th=th;
+  ks.forEach((k,j)=>{let a,r;
+   if(all){a=acc+w*(j+.5)/ks.length;r=j%2?760:630}
+   else{const st=110/560;a=th+(j-(ks.length-1)/2)*st;r=j%2?650:540}
+   pos[k.id]=[Math.cos(a)*r,Math.sin(a)*r]});
+  acc+=w});
+ NODES.forEach(n=>{const v=visible(n);let [x,y]=pos[n.id];
+  if(!v){[x,y]=pos[n.p]}
+  const mom=n.p&&n.p!=='core';
+  n.x.set(x,.5,mom&&v?.85:1);n.y.set(y,.5,mom&&v?.85:1);
+  n.o.set(v?1:0,v?.35:.22,1);n.sc.set(v?1:.4,.4,v?.8:1);
+  n.el.classList.toggle('off',!v);n.el.tabIndex=v?0:-1;n.el.setAttribute('aria-hidden',v?'false':'true');
+  n.el.classList.toggle('open',state.mode==='focus'&&state.exp===n.id);
+  n.el.classList.toggle('sel',state.sel===n.id)});
+ document.getElementById('vFocus').setAttribute('aria-pressed',!all);document.getElementById('vAll').setAttribute('aria-pressed',all);
+ kick();
+}
+const mobile=()=>innerWidth<=640;
+function avail(){const top=(document.querySelector('.bar').offsetHeight)+12;let l=16,r=W-16,b=H-70;
+ if(state.sel){if(mobile())b=H-sheet.offsetHeight-12;else r=W-sheet.offsetWidth-28}
+ return{l,t:top,r,b}}
+function bbox(pred){let a=[1e9,1e9,-1e9,-1e9];NODES.forEach(n=>{if(!pred(n))return;const x=n.x.t,y=n.y.t;a[0]=Math.min(a[0],x-n.w/2);a[1]=Math.min(a[1],y-n.h/2);a[2]=Math.max(a[2],x+n.w/2);a[3]=Math.max(a[3],y+n.h/2)});return a}
+function fit(pred=visible){const b=bbox(pred),A=avail(),pad=24;
+ const z=Math.max(.28,Math.min(1.1,Math.min((A.r-A.l-pad*2)/(b[2]-b[0]),(A.b-A.t-pad*2)/(b[3]-b[1]))));
+ const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ax=(A.l+A.r)/2,ay=(A.t+A.b)/2;
+ cam.z.set(z,.55,1);cam.x.set(ax-W/2-cx*z,.55,1);cam.y.set(ay-H/2-cy*z,.55,1);kick()}
+function ensure(n){const A=avail(),z=cam.z.t;const sx=W/2+cam.x.t+n.x.t*z,sy=H/2+cam.y.t+n.y.t*z;let dx=0,dy=0;
+ if(sx<A.l+80)dx=A.l+80-sx;if(sx>A.r-80)dx=A.r-80-sx;if(sy<A.t+40)dy=A.t+40-sy;if(sy>A.b-40)dy=A.b-40-sy;
+ if(dx||dy){cam.x.set(cam.x.t+dx,.5,1);cam.y.set(cam.y.t+dy,.5,1);kick()}}
+
+function tap(id){const n=byId[id];
+ if(n.p==='core'){if(state.mode==='focus'&&state.exp===id&&state.sel===id){state.exp=null;close(false);layout();fit();return}
+  state.mode='focus';state.exp=id;open(id);layout();fit();return}
+ if(n.p&&state.mode==='focus'&&state.exp!==n.p){state.exp=n.p;open(id);layout();fit();return}
+ open(id);layout();requestAnimationFrame(()=>ensure(n));}
+
+// sheet
+const blk=(d,col)=>{let h='';
+ if(d.lead)h+=`<p class="lead">${d.lead}</p>`;
+ if(d.plain)h+=`<div class="plain"><b>In plain words</b><p>${d.plain}</p></div>`;
+ if(d.stats)h+=`<div class="stats">${d.stats.map(s=>`<div class="st">${s[0]?`<span>${s[0]}</span>`:''}<b>${s[1]}</b>${s[2]?`<em>${s[2]}</em>`:''}</div>`).join('')}</div>`;
+ (d.bars||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>Math.max(r[1],r[2]||0)));h+=`<figure><figcaption>${b.t}</figcaption>${b.r.map(r=>`<div class="br"><span>${r[0]}</span><div class="trk">${r[2]!=null?`<i style="width:${r[1]/mx*100}%"></i><i class="g" style="width:${r[2]/mx*100}%"></i>`:`<i style="width:${r[1]/mx*100}%"></i>`}</div><b>${r[3]}</b></div>`).join('')}${b.n?`<p class="note">${b.n}</p>`:''}</figure>`});
+ (d.cols||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>r[1]));h+=`<figure><figcaption>${b.t}</figcaption><div class="cg">${b.r.map((r,i)=>`<div class="cc${i===b.r.length-1?' hi':''}"><b>${r[2]||r[1]}</b><span class="cb"><i style="height:${r[1]/mx*100}%"></i></span><span>${r[0]}</span></div>`).join('')}</div></figure>`});
+ if(d.flow)h+=`<ol class="flow">${d.flow.map(f=>`<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ol>`;
+ if(d.time)h+=`<ol class="flow time">${d.time.map(f=>`<li><i>${f[0]}</i><span>${f[1]}</span></li>`).join('')}</ol>`;
+ (d.tables||[]).forEach(t=>{h+=`<figure><figcaption>${t.t}</figcaption><div class="scroll"><table class="${t.w?'wordy':''}"><thead><tr>${t.h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${t.r.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.n?`<p class="note">${t.n}</p>`:''}</figure>`});
+ if(d.list)h+=`<ul class="list">${d.list.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ return h};
+function open(id){const n=byId[id],d=n.d;state.sel=id;
+ sheet.style.setProperty('--c',n.col);
+ document.getElementById('sKick').textContent=n.id==='core'?'Company':n.p==='core'?'Branch':byId[n.p].label;
+ document.getElementById('sTitle').textContent=d.t||n.label;
+ let h=blk(d);
+ const ks=kidsOf(id);if(ks.length&&id!=='core')h+=`<div><p class="cap">Explore this branch</p><div class="kids">${ks.map(k=>`<button data-go="${k.id}">${k.label}</button>`).join('')}</div></div>`;
+ if(id==='core')h+=`<div><p class="cap">Branches</p><div class="kids">${L1.map(k=>`<button data-go="${k.id}" style="--c:${k.col}">${k.label}</button>`).join('')}</div></div>`;
+ if(n.p&&n.p!=='core'){const sib=kidsOf(n.p),i=sib.indexOf(n);h+=`<div class="kids">${i>0?`<button data-go="${sib[i-1].id}">← ${sib[i-1].label}</button>`:''}${i<sib.length-1?`<button data-go="${sib[i+1].id}">${sib[i+1].label} →</button>`:''}</div>`}
+ if(d.src)h+=`<p class="src">Source: ${d.src}</p>`;
+ const sb=document.getElementById('sBody');sb.innerHTML=h;sb.scrollTop=0;
+ sheet.removeAttribute('inert');sp.set(1,.38,1);kick()}
+function close(refit=true){state.sel=null;sp.set(0,.32,1);NODES.forEach(n=>n.el.classList.remove('sel'));kick();setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350)}
+document.getElementById('sBody').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)tap(g.dataset.go)});
+document.getElementById('sClose').addEventListener('click',()=>{close();layout()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&state.sel){close();layout()}});
+
+// projection and rubber band (Designing Fluid Interfaces)
+const project=(v,d=.998)=>(v/1000)*d/(1-d);
+const rubber=(o,dim,c=.55)=>(o*dim*c)/(dim+c*Math.abs(o));
+
+// sheet drag
+let sd=null;const sHead=document.getElementById('sHead');
+sHead.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sHead.setPointerCapture(e.pointerId);const m=mobile();sd={m,D:m?sheet.offsetHeight:sheet.offsetWidth+24,s:m?e.clientY:e.clientX,p:sp.v,h:[]};sp.vel=0});
+sHead.addEventListener('pointermove',e=>{if(!sd)return;const c=sd.m?e.clientY:e.clientX,off=c-sd.s+(1-sd.p)*sd.D;let p=1-off/sd.D;if(p>1)p=1+rubber(p-1,1,.3);sp.jump(p);sd.h.push([c,performance.now()]);if(sd.h.length>6)sd.h.shift();kick()});
+sHead.addEventListener('pointerup',e=>{if(!sd)return;const h=sd.h;let v=0;if(h.length>1){const a=h[0],b=h[h.length-1];v=(b[0]-a[0])/Math.max(1,(b[1]-a[1]))*1000}
+ const off=(1-sp.v)*sd.D,proj=off+project(v,.99),shut=proj>sd.D*.35;const vel=-v/sd.D;
+ if(shut){state.sel=null;sp.set(0,.3,.85,vel);NODES.forEach(n=>n.el.classList.remove('sel'));setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350);layout()}else sp.set(1,.3,.85,vel);
+ sd=null;kick()});
+
+// canvas pan, pinch, wheel
+const ptr=new Map();let drag=null,pinch=null,moved=false;
+function bounds(){const b=bbox(visible),z=cam.z.v;return{x0:120-W/2-b[2]*z,x1:W-120-W/2-b[0]*z,y0:120-H/2-b[3]*z,y1:H-120-H/2-b[1]*z}}
+const clampR=(v,a,b,dim)=>v<a?a-rubber(a-v,dim):v>b?b+rubber(v-b,dim):v;
+stage.addEventListener('pointerdown',e=>{moved=false;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===1){drag={sx:e.clientX,sy:e.clientY,ox:cam.x.v,oy:cam.y.v,h:[[e.clientX,e.clientY,performance.now()]],on:false};cam.x.jump(cam.x.v);cam.y.jump(cam.y.v)}
+ else if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:cam.z.v};drag=null;moved=true}});
+addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&ptr.size===2){const [a,b]=[...ptr.values()];zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,true);return}
+ if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ if(!drag.on&&Math.hypot(dx,dy)>8){drag.on=true;moved=true;stage.classList.add('grabbing','panning')}
+ if(drag.on){const B=bounds();cam.x.jump(clampR(drag.ox+dx,B.x0,B.x1,W));cam.y.jump(clampR(drag.oy+dy,B.y0,B.y1,H));drag.h.push([e.clientX,e.clientY,performance.now()]);if(drag.h.length>6)drag.h.shift();kick()}});
+function up(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+ if(drag&&drag.on){const h=drag.h,a=h[0],b=h[h.length-1],dt=Math.max(1,b[2]-a[2]);let vx=(b[0]-a[0])/dt*1000,vy=(b[1]-a[1])/dt*1000;
+  if(performance.now()-b[2]>80){vx=0;vy=0}
+  const B=bounds();const tx=Math.min(B.x1,Math.max(B.x0,cam.x.v+project(vx))),ty=Math.min(B.y1,Math.max(B.y0,cam.y.v+project(vy)));
+  cam.x.set(tx,.6,1,vx);cam.y.set(ty,.6,1,vy);kick()}
+ drag=null;stage.classList.remove('grabbing','panning')}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+function zoomAt(sx,sy,nz,now){nz=Math.max(.25,Math.min(2.2,nz));const z=now?cam.z.v:cam.z.t,x=now?cam.x.v:cam.x.t,y=now?cam.y.v:cam.y.t;
+ const wx=(sx-W/2-x)/z,wy=(sy-H/2-y)/z,nx=sx-W/2-wx*nz,ny=sy-H/2-wy*nz;
+ if(now){cam.z.jump(nz);cam.x.jump(nx);cam.y.jump(ny)}else{cam.z.set(nz,.4,1);cam.x.set(nx,.4,1);cam.y.set(ny,.4,1)}kick()}
+stage.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,cam.z.v*Math.exp(-e.deltaY*.01),true);
+ else{const B=bounds();cam.x.jump(Math.min(B.x1,Math.max(B.x0,cam.x.v-e.deltaX)));cam.y.jump(Math.min(B.y1,Math.max(B.y0,cam.y.v-e.deltaY)));kick()}},{passive:false});
+document.getElementById('zIn').onclick=()=>zoomAt(W/2,H/2,cam.z.t*1.3);
+document.getElementById('zOut').onclick=()=>zoomAt(W/2,H/2,cam.z.t/1.3);
+document.getElementById('zFit').onclick=()=>fit();
+document.getElementById('vAll').onclick=()=>{state.mode='all';layout();fit()};
+document.getElementById('vFocus').onclick=()=>{state.mode='focus';if(state.sel){const s=byId[state.sel];state.exp=s.p==='core'?s.id:s.p&&s.p!=='core'?s.p:state.exp}layout();fit()};
+
+// render loop
+let raf=0,last=0;
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(t){raf=0;const dt=Math.min(.05,last?(t-last)/1000:1/60);last=t;let busy=false;
+ for(const n of NODES){if(!n.x.step(dt))busy=true;if(!n.y.step(dt))busy=true;if(!n.o.step(dt))busy=true;if(!n.sc.step(dt))busy=true}
+ if(!cam.x.step(dt))busy=true;if(!cam.y.step(dt))busy=true;if(!cam.z.step(dt))busy=true;if(!sp.step(dt))busy=true;
+ draw();if(busy||drag||pinch||sd)raf=requestAnimationFrame(tick);else last=0}
+function draw(){const z=cam.z.v,ox=W/2+cam.x.v,oy=H/2+cam.y.v;
+ world.style.transform=`translate(${ox}px,${oy}px) scale(${z})`;
+ const g=24*z;stage.style.backgroundSize=`${g}px ${g}px`;stage.style.backgroundPosition=`${ox}px ${oy}px`;
+ for(const n of NODES){const o=Math.max(0,Math.min(1,n.o.v));n.el.style.transform=`translate(${n.x.v}px,${n.y.v}px) translate(-50%,-50%) scale(${n.sc.v})`;n.el.style.opacity=o;
+  if(n.pa){const p=byId[n.p],px=p.x.v,py=p.y.v,cx=n.x.v,cy=n.y.v;let d;
+   if(n.p==='core')d=`M${px},${py}L${cx},${cy}`;else{const L=Math.hypot(px,py)||1,len=Math.hypot(cx-px,cy-py)*.55;d=`M${px},${py}Q${px+px/L*len},${py+py/L*len} ${cx},${cy}`}
+   n.pa.setAttribute('d',d);n.pa.style.opacity=n.p==='core'?1:o*.55}}
+ const m=mobile(),p=sp.v;sheet.style.transform=m?`translateY(${(1-p)*(sheet.offsetHeight+24)}px)`:`translateX(${(1-p)*(sheet.offsetWidth+28)}px)`}
+
+const bar=document.querySelector('.bar');function place(){sheet.style.top=mobile()?'':(bar.offsetHeight+10)+'px'}
+new ResizeObserver(()=>{W=innerWidth;H=innerHeight;place();measure();fit()}).observe(document.body);
+measure();layout();
+NODES.forEach(n=>{n.x.jump(n.x.t);n.y.jump(n.y.t);n.o.jump(n.o.t);n.sc.jump(n.sc.t)});
+fit();cam.x.jump(cam.x.t);cam.y.jump(cam.y.t);cam.z.jump(cam.z.t);draw();
+}
+</script>
+</body>
+</html>
