@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supriya Lifescience Mind Web | Avalon Investments</title>
+<style>
+/* VOICE work: an analyst's map of one company, calm and exact, every figure sourced
+   IDEA an Apple-style spatial canvas: a living mind web you grab, fling and zoom, with a glass detail sheet
+   PICTURE the web itself: company core, branches, leaves, links that grow out of their parent
+   COLOUR white ground, graphite ink, one colour per vertical (v1 blue, v2 green, v3 orange, v4 purple), graphite for cross-cutting
+   TYPE system UI (SF on Apple devices), tight tracking on large type, near-zero on body
+   LAYOUT full-screen canvas under a translucent bar; detail sheet from the right on laptops, from the bottom on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0d);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--hair:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.14));--card:light-dark(#ffffff,#1c1c1e);--fill:light-dark(#f2f2f4,#2c2c2e);--dot:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.09));--mat:light-dark(rgba(255,255,255,.7),rgba(30,30,32,.68));--matx:light-dark(rgba(250,250,252,.82),rgba(28,28,30,.8));--v1:light-dark(#0066cc,#4aa3ff);--v2:light-dark(#178a4c,#3ddc84);--v3:light-dark(#d26400,#ff9f0a);--v4:light-dark(#8944ab,#bf5af2);--nx:light-dark(#48484a,#c7c7cc);--sh:light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(var(--dot) 1px,transparent 1.3px)}
+.stage.grabbing{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.links{position:absolute;left:0;top:0;overflow:visible;width:1px;height:1px;pointer-events:none}
+.links path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.n{position:absolute;left:0;top:0;width:max-content;border:0;padding:0;background:none;cursor:pointer;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.n.off{pointer-events:none}
+.n .in{display:block;transition:transform .12s ease-out,box-shadow .2s;border-radius:999px}
+.n:active .in{transform:scale(.96)}
+.panning .n:active .in{transform:none}
+.n:focus-visible{outline:none}
+.n:focus-visible .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c,var(--v1))}
+.lf .in{display:flex;align-items:center;gap:8px;max-width:180px;padding:9px 14px 9px 12px;background:var(--card);border:1px solid var(--hair);font-size:14px;line-height:1.25;font-weight:500;text-align:left;box-shadow:0 1px 2px var(--sh)}
+.lf .in i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.lf.sel .in{background:var(--c);color:var(--bg);border-color:transparent}
+.lf.sel .in i{background:var(--bg)}
+.l1 .in{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px 18px 12px 14px;background:var(--card);border:1.5px solid var(--c);border-radius:20px;text-align:left;box-shadow:0 2px 10px var(--sh)}
+.l1 .in i{grid-row:span 2;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.l1 b{font-size:16px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.l1 small{font-size:13px;color:var(--mut);white-space:nowrap}
+.l1.open .in,.l1.sel .in{background:var(--c);color:var(--bg)}
+.l1.open small,.l1.sel small{color:var(--bg);opacity:.85}
+.l1.open .in i,.l1.sel .in i{background:var(--bg)}
+.core .in{width:310px;padding:20px 22px;border-radius:26px;background:var(--ink);color:var(--bg);text-align:left;box-shadow:0 10px 30px var(--sh)}
+.core .h{display:block;margin:0;font-size:26px;line-height:1.05;letter-spacing:-.025em;font-weight:700}
+.core .dsc{display:block;margin:6px 0 14px;font-size:13px;line-height:1.35;opacity:.75}
+.mixl,.kf{text-align:left}.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.mix i{display:block}
+.mixl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;opacity:.9}
+.mixl span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.mixl span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent)}
+.kf b{display:block;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+.kf span{font-size:13px;opacity:.7}
+.core.sel .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink),0 10px 30px var(--sh)}
+.bar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--hair)}
+.brand{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink);text-decoration:none;white-space:nowrap}.bsep{width:1px;height:16px;background:var(--hair)}.bar h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.015em;margin-right:auto;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.seg{display:flex;padding:2px;border-radius:10px;background:var(--fill)}
+.seg button{border:0;background:none;padding:6px 12px;min-height:32px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--sh)}
+.seg button:active{transform:scale(.97)}
+.dock{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--hair);box-shadow:0 4px 16px var(--sh)}
+.dock button{width:44px;height:40px;border:0;border-radius:10px;background:none;font-size:20px;cursor:pointer}
+.dock button.t{width:auto;padding:0 12px;font-size:14px;font-weight:500}
+.dock button:active{background:var(--fill);transform:scale(.95)}
+.hint{position:fixed;left:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;font-size:13px;color:var(--mut);padding:8px 12px;border-radius:12px;background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--hair)}
+.sheet{position:fixed;z-index:6;top:64px;right:12px;bottom:12px;width:min(430px,46vw);display:flex;flex-direction:column;border-radius:22px;background:var(--matx);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);border:1px solid var(--hair);box-shadow:0 20px 60px var(--sh),0 2px 8px var(--sh);will-change:transform}
+.sheet[inert]{visibility:hidden}
+.sh{padding:16px 18px 12px 20px;display:flex;align-items:flex-start;gap:10px;cursor:grab;touch-action:none;border-bottom:1px solid var(--hair)}
+.grip{display:none}
+.sh .tt{flex:1}
+.kick{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--c)}
+.sh h3{margin:0;font-size:24px;line-height:1.1;letter-spacing:-.022em;font-weight:700;text-wrap:balance}
+.x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);font-size:18px;line-height:1;cursor:pointer;color:var(--mut)}
+.x:active{transform:scale(.92)}
+.sb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 24px}
+.sb>*+*{margin-top:16px}
+.lead{margin:0;font-size:16px;line-height:1.5}
+.plain{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.plain b{font-size:13px;color:var(--c)}
+.plain p{margin:2px 0 0;font-size:15px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.st{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--hair)}
+.st span{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.st b{display:block;font-size:20px;letter-spacing:-.02em;font-weight:650;white-space:nowrap;margin-top:2px}
+.st em{display:block;font-style:normal;font-size:13px;color:var(--mut);line-height:1.3}
+figure{margin:0}
+figcaption,.cap{font-size:14px;font-weight:600;margin:0 0 8px}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.br span{line-height:1.25}
+.br b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:5.5em}
+.trk{position:relative;height:15px}
+.trk i{position:absolute;left:0;top:0;height:9px;border-radius:5px;background:var(--c)}
+.trk i.g{top:11px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 40%,transparent)}
+.note{margin:6px 0 0;font-size:13px;color:var(--mut);line-height:1.4}
+.cg{display:flex;gap:4px;align-items:flex-end}
+.cc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.cc b{font-weight:600;font-variant-numeric:tabular-nums}
+.cb{height:110px;width:100%;display:flex;align-items:flex-end}
+.cb i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--c) 35%,transparent)}
+.cc.hi .cb i{background:var(--c)}
+.cc span{color:var(--mut);line-height:1.15;text-align:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:6px 8px;border-bottom:1px solid var(--hair);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.wordy td,.wordy th{text-align:left;white-space:normal}
+.flow{list-style:none;margin:0;padding:0;counter-reset:f}
+.flow li{position:relative;padding:0 0 14px 34px;counter-increment:f}
+.flow li::before{content:counter(f);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--bg);font-size:13px;font-weight:700;display:grid;place-items:center}
+.flow li::after{content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--hair)}
+.flow li:last-child::after{display:none}
+.flow b{display:block;font-size:15px}
+.flow span{font-size:14px;color:var(--mut);line-height:1.4}
+.time li::before{content:none}
+.time li{padding-left:76px}
+.time li>i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;font-weight:650;color:var(--c);white-space:nowrap}
+.time li::after{display:none}
+.list{margin:0;padding-left:18px;font-size:15px;line-height:1.5}
+.list li+li{margin-top:6px}
+.list li::marker{color:var(--c)}
+.kids{display:flex;flex-wrap:wrap;gap:6px}
+.kids button{border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:7px 12px;min-height:36px;font-size:14px;font-weight:500;cursor:pointer}
+.kids button:active{transform:scale(.96)}
+.src{font-size:13px;color:var(--mut);line-height:1.45;margin:0;padding-top:12px;border-top:1px solid var(--hair)}
+.src a{color:var(--v1)}
+@media(max-width:860px){.legend{display:none}}
+@media(max-width:640px){.bar h2{font-size:16px}.hint{display:none}.sheet{left:0;right:0;bottom:0;top:auto;width:auto;height:68%;border-radius:22px 22px 0 0;border-bottom:0}.grip{display:block;position:absolute;left:50%;top:6px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--hair)}.sh{padding-top:20px;position:relative}.sb{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}.core .in{width:280px}}
+@media(prefers-reduced-transparency:reduce){.bar,.dock,.hint,.sheet{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){.sheet,.bar,.dock{border-color:var(--ink)}.lf .in{border-color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.n .in,.seg button,.kids button{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://avaloninvestments.in" target="_blank" rel="noopener">Avalon Investments</a><span class="bsep" aria-hidden="true"></span><h2 id="hTitle"></h2>
+  <div class="legend" id="legend" aria-hidden="true"></div>
+  <div class="seg" role="group" aria-label="View"><button id="vFocus" aria-pressed="true">Focus</button><button id="vAll" aria-pressed="false">Whole web</button></div>
+</header>
+<div class="stage" id="stage"><div class="world" id="world"><svg class="links" id="links" aria-hidden="true"></svg></div></div>
+<div class="hint">Tap a node to open it. Drag to move, pinch or ⌘-scroll to zoom.</div>
+<div class="dock" role="group" aria-label="Zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="zFit" class="t">Fit</button></div>
+<aside class="sheet" id="sheet" role="dialog" aria-labelledby="sTitle" inert>
+  <div class="sh" id="sHead"><span class="grip"></span><div class="tt"><p class="kick" id="sKick"></p><h3 id="sTitle"></h3></div><button class="x" id="sClose" aria-label="Close">×</button></div>
+  <div class="sb" id="sBody"></div>
+</aside>
+<script>
+{
+// ===== DATA: replace COMPANY, SRC and NODES. Keep everything below the next marker unchanged. =====
+const COMPANY={
+ name:"Supriya Lifescience",short:"Supriya",
+ desc:"Niche API maker selling inspected, regulated-market supply of medicine ingredients that buyers used to source from China. 82% exports.",
+ legend:[["Anaesthetics","v1"],["Core basket","v2"],["New launches and CDMO","v3"],["Cross-cutting","nx"]],
+ mix:[{label:"Anaesthetics",pct:48,c:"v1"},{label:"Core basket",pct:33,c:"v2"},{label:"New and others",pct:19,c:"v3"}],
+ kf:[["₹879 cr","TTM revenue"],["₹177 cr","TTM PAT"],["₹5,348 cr","Market cap"]]};
+const SRC="Company filings: Q2 FY27 investor presentation, H1 FY27 results and FY26 annual report; earnings call transcripts and notes, Q3 FY26 to Q2 FY27; exchange shareholding data; BSE buyback filing (2 Dec 2026).";
+const EST="Estimated: Supriya reports one segment (APIs) and does not disclose margins by therapy. Revenue is the therapy share times company revenue; EBITDA and PAT apply the company margin, so they show scale, not relative profitability.";
+const NODES=[
+{id:"core",p:null,label:"Supriya",d:{k:"Company at a glance",t:"Supriya Lifescience Ltd",
+ lead:"Mumbai-headquartered (Goregaon) maker of niche active pharmaceutical ingredients (APIs), the medicine-making ingredient that drug companies put into tablets, injections and inhalers. More than 40 APIs, 1,500+ customers in 120+ countries, plants at Lote Parshuram (Ratnagiri) and Ambarnath. The business is built on replacing single-source Chinese supply with an inspected, approved Indian source. FY27 is a reset year: revenue guidance held at ₹1,000 cr, EBITDA margin guidance cut to 23-25% from 33-35%.",
+ stats:[["Market cap","₹5,352 cr","4 Dec 2026"],["Price","₹665","39% below 52w high ₹1,086"],["EV/EBITDA, TTM","20.3x","P/E 30.2x"],["Cash + investments","₹182 cr","Sep 2026, no debt"],["ROCE FY26","23.0%","ROE 17.5%"],["Promoter","68.3%","Nil pledge"]],
+ bars:[{t:"Revenue by therapy, H1 FY27 (% of revenue)",r:[["Anaesthetics",48,54,"48% (54%)"],["Vitamins",16,12,"16% (12%)"],["Antihistamines",9,12,"9% (12%)"],["Anti-asthma",8,7,"8% (7%)"],["Analgesics",6,2,"6% (2%)"],["Anti-allergic",4,4,"4% (4%)"],["Anti-hypertensive",2,2,"2% (2%)"],["Rest (derived)",7,7,"7% (7%)"]],n:"Thin bar and bracket: H1 FY26. Core basket on the web = vitamins + antihistamines + anti-asthma (33%). New and others = analgesics, anti-allergic, anti-hypertensive, cardio, ADHD and the unlisted rest (19%)."},
+  {t:"Q2 FY27 vs Q2 FY26 (₹ cr), company level",r:[["Revenue",206.3,199.8,"206.3 (+3%)"],["EBITDA",45.4,72.7,"45.4 (-38%)"],["PAT",29.3,50.4,"29.3 (-42%)"]],n:"Thin bar is the year-ago quarter. Quarterly revenue by therapy is not disclosed, so the division view is not available."}],
+ time:[["1987","Started as a partnership by Dr Satish Wagh"],["2008","Incorporated as Supriya Lifescience Ltd"],["2010","First European certificate (CEP), for an allergy API"],["2015","USFDA and EDQM approvals for Lote"],["Dec 2021","IPO at ₹274 a share, listed on NSE and BSE"],["FY25","Block E (335 KLPD) commissioned at Lote; total 932 KLPD"],["Feb 2026","USFDA surprise inspection at Lote, one minor observation, VAI status"],["FY26","Revenue ₹828 cr; Ambarnath formulation plant commissioned"],["Dec 2026","Board approves open-market buyback up to ₹85 cr at max ₹835"]],
+ src:SRC}},
+
+{id:"an",p:"core",label:"Anaesthetics",s:"48% of H1 FY27 revenue",c:"v1",a:180,d:{
+ lead:"The largest therapy. A basket of 8 to 9 anaesthetic APIs: an injectable flagship, a variant used in depression treatment, and high-purity liquid inhaled anaesthetics. Share rose from 49% in FY25 to 54% in FY26, then fell to 48% in H1 FY27 as LATAM permits stalled high-margin shipments; H1 revenue was roughly flat.",
+ stats:[["H1 FY27 revenue","₹190 cr","derived, +2% YoY"],["Share of revenue","48%","54% in H1 FY26"],["FY26 revenue","₹447 cr","derived, +31%"],["Liquid capacity","~1,100 t","Block E design"]],
+ src:"FY26 annual report; Q2 FY27 call notes. Revenue derived from therapy share."}},
+{id:"an1",p:"an",label:"What it is",d:{
+ plain:"Think of Supriya as the approved, inspected kitchen that makes the one key ingredient a hospital sleep-medicine maker needs. The recipe is old and public. What the buyer pays for is a kitchen the food inspector already trusts, so its own product does not fail inspection.",
+ lead:"Most global supply of these molecules sat in two or three Chinese plants that lack the GMP credentials a regulated buyer now needs. Supriya makes them from basic chemicals in its own reactors, holds the regulatory files, and sells to formulators who put the ingredient into the finished medicine."}},
+{id:"an2",p:"an",label:"Products",d:{
+ list:["Injectable anaesthetic (the flagship, made since 2009)","Variant of the flagship used in treatment-resistant depression","High-purity liquid inhaled anaesthetic, bottled as is with no additives","Second inhaled anaesthetic launched in FY26 (US DMF and CEP filed Q3 FY26)","Two liquid inhalation finished products launched from Ambarnath in Q1 FY27"],
+ lead:"Several anaesthetics are controlled substances, so every shipment needs export and import permits. That is a moat (few licensed suppliers) and a risk (a rule change can stop shipments for months, as LATAM showed in Q2 FY27).",
+ src:"FY26 annual report; Q3 FY26 and Q1 FY27 call notes."}},
+{id:"an3",p:"an",label:"Revenue & margins",d:{
+ bars:[{t:"Anaesthetic revenue (₹ cr, derived)",r:[["FY26",447.1,341.3,"447 (+31%)"],["H1 FY27",190.1,186.2,"190 (+2%)"]],n:"Thin bar is the prior period. Derived as therapy share (49% FY25, 54% FY26, 54% H1 FY26, 48% H1 FY27) times company revenue."}],
+ tables:[{t:"Revenue and EBITDA (₹ cr)",h:["Period","Revenue","EBITDA","Margin"],r:[["FY25","341","128 (est.)","37.4% (est.)"],["FY26","447","159 (est.)","35.5% (est.)"],["H1 FY26","186","67 (est.)","36.1% (est.)"],["H1 FY27","190","45 (est.)","23.4% (est.)"]]},
+  {t:"PAT (₹ cr)",h:["Period","PAT","Margin"],r:[["FY25","92 (est.)","27.0% (est.)"],["FY26","113 (est.)","25.3% (est.)"],["H1 FY26","46 (est.)","24.7% (est.)"],["H1 FY27","26 (est.)","13.5% (est.)"]],n:EST+" H1 figures use the H1 therapy split from the Q2 FY27 deck. Because the LATAM hit fell on high-margin anaesthetics, the true H1 FY27 anaesthetic margin is likely below the company average."}],
+ src:"Company revenue, EBITDA and PAT from exchange filings; therapy shares from the FY25 and FY26 annual reports. Estimated split."}},
+{id:"an4",p:"an",label:"Markets",d:{
+ lead:"Demand comes from Europe, Asia (Korea, Taiwan) and LATAM. In Q2 FY27 Colombia, Peru and Uruguay reclassified several high-margin products as controlled substances with immediate effect, so customers must get import permits, which take 4 to 5 months. LATAM fell to 12% of exports from 21% in Q1 FY27.",
+ stats:[["Global anaesthetics","$1.1 bn","4.5-7.8% growth, AR"],["Liquid anaesthetic","$300-500 m","company estimate"]],
+ list:["Europe: CEP received for the liquid anaesthetic in Q2 FY27; entry under way","US: DMF approval for the same product expected soon (Q2 FY27 call)","Korea and Taiwan: anaesthetic API demand growing in semi-regulated markets at lower prices"],
+ src:"Q1 and Q2 FY27 earnings call notes; FY26 annual report market sizes. Market sizes are company or AR figures, not Supriya sales."}},
+{id:"an5",p:"an",label:"Capacity",d:{
+ tables:[{t:"Anaesthetic capacity",h:["Asset","Detail"],w:1,r:[["Lote, 5 blocks","932 KLPD total reactor capacity (Q2 FY27 deck); utilisation 73% in H1 FY27"],["Block E","335 KLPD, commissioned 2024, designed for the liquid anaesthetic scale-up"],["Liquid anaesthetic","Capacity up to ~1,100 t; customer needs 4-5 years to reach it"],["Ambarnath","Liquid inhalation, injection, tablet and capsule lines for finished products"]]}],
+ lead:"Multi-product blocks run at about 70-75% of nameplate when full, because cleaning and validation between campaigns take the rest.",
+ src:"Q2 FY27 investor presentation; earnings call notes. The FY26 annual report states 1,050 KL in one place and 597 KL in another (see Forensic)."}},
+{id:"an6",p:"an",label:"Market position",d:{
+ lead:"Historic share is high in the flagship. Current product-level share is not disclosed; management declined to confirm it in May 2025.",
+ tables:[{t:"Share of India exports, flagship injectable",w:1,h:["Source","Share","Period"],r:[["CRISIL (IPO prospectus)","65-70%","FY17-FY20"],["Company filings","60-65%","as of Jul 2026"]],n:"Largest Indian exporter by volume. Management declined to confirm current shares on calls."}],
+ list:["Only six current US or European regulatory records exist globally for the flagship, including Supriya","A rival Indian maker lost its European certificate for the flagship in May 2026","Competition is mainly Chinese plants without GMP approval"],
+ src:"CRISIL report in the IPO prospectus; public regulatory filing directories."}},
+{id:"an7",p:"an",label:"CDMO contract",d:{
+ lead:"A large contract with one customer for the liquid anaesthetic, covering API first and finished product later. Management says it is very close to signing. After signing the product moves to an exclusive model with that customer.",
+ time:[["Q3 FY26","A couple of large CMO contracts at term-sheet stage"],["Q4 FY26","Liquid anaesthetic CMO talks advanced, no term sheet"],["Q1 FY27","Close to term sheet; announcement hoped for next quarter"],["Q2 FY27","Very close to signing; announcement in coming weeks. Two to three very large CMO/CDMO opportunities (API and formulation) in discussion"]],
+ list:["First two years are API supply under existing approvals","Finished-product volumes depend on Ambarnath approvals","A separate small ROW contract for the same product was won from Ambarnath"],
+ src:"Q2 FY27 call transcript; Q3 FY26 to Q1 FY27 earnings call notes. No signing announcement found in news or filings as of 4 Dec 2026."}},
+{id:"an8",p:"an",label:"Outlook",d:{
+ lead:"Growth driver for the next 3 to 4 years, but the timeline has slipped every quarter. The CDMO contract has been one quarter away for three quarters, and Ambarnath approval (needed for the formulation leg) has slipped three times.",
+ list:["Upside: exclusive CDMO volume on 1,100 t capacity, US and EU entry for the liquid anaesthetic","Risk: LATAM permit timing; concentration in one therapy at 54% of revenue","Track record: FY26 growth target met (18.9% vs ~20%); FY27 timelines missed"],
+ src:"Earnings call notes; analytical judgement."}},
+
+{id:"cb",p:"core",label:"Core basket",s:"Vitamins, allergy, asthma, 33%",c:"v2",a:0,d:{
+ lead:"The older part of the portfolio: vitamins 16%, antihistamines 9% and anti-asthma 8% of H1 FY27 revenue. Vitamins were the growth engine in H1 (share up from 12%) as the 10-year exclusive vitamin B2 deal with DSM-Firmenich ran near peak volume. Antihistamines lost share (12% to 9%).",
+ stats:[["H1 FY27 revenue","₹131 cr","derived, +22% YoY"],["Vitamins H1","₹63 cr","derived, +53% YoY"],["DSM deal","₹30-35 cr","FY26, peak ~₹60 cr"]],
+ src:"FY26 annual report; Q4 FY26 call notes."}},
+{id:"cb1",p:"cb",label:"What it is",d:{
+ plain:"Like a long-standing supplier of pantry staples to big food brands: allergy-tablet and inhaler makers buy the same ingredient every month for years, and changing supplier means re-testing and re-filing, so they rarely switch.",
+ lead:"These are decades-old molecules where Supriya was among the first Indian suppliers with European certificates (first CEP in 2010). Growth is mid single digit; the value is steady cash and long customer relationships."}},
+{id:"cb2",p:"cb",label:"Vitamins and DSM",d:{
+ lead:"DSM-Firmenich stopped making vitamin B2 itself and chose Supriya as sole outside supplier for ten years. Supriya filed EU, US and Japanese master files and built a dedicated block at Lote. Trial food-grade orders moved to pharma-grade after validation.",
+ stats:[["FY26 DSM revenue","₹30-35 cr","~3 t a month"],["Peak guided","~₹60 cr","FY27"],["DSM volume FY26","16 t","of 102 t vitamin B2 sold"]],
+ list:["Q1 FY27: DSM volumes very close to peak after pharma validation","Vitamin B12 range also gaining traction"],
+ src:"FY26 annual report; Q4 FY26 and Q1 FY27 call notes."}},
+{id:"cb3",p:"cb",label:"Allergy and asthma",d:{
+ lead:"The main antihistamine (219 t in FY26) is the volume anchor. Anti-asthma is 6% of revenue. One antihistamine export line into China lost business to local Chinese entrants on price, which management does not expect to recover.",
+ stats:[["Antihistamine market","$452-503 m","4.8-5.3% growth, AR"]],
+ src:"FY26 annual report. Market size is industry, not Supriya sales."}},
+{id:"cb4",p:"cb",label:"Revenue & margins",d:{
+ bars:[{t:"Core basket revenue, H1 FY27 (₹ cr, derived)",r:[["Vitamins",63.4,41.4,"63 (+53%)"],["Antihistamines",35.6,41.4,"36 (-14%)"],["Anti-asthma",31.7,24.1,"32 (+31%)"]],n:"Thin bar is H1 FY26. Therapy shares from the Q2 FY27 deck times H1 revenue."}],
+ tables:[{t:"Revenue and EBITDA (₹ cr)",h:["Period","Revenue","EBITDA","Margin"],r:[["FY26","224","79 (est.)","35.5% (est.)"],["H1 FY26","107","39 (est.)","36.1% (est.)"],["H1 FY27","131","31 (est.)","23.4% (est.)"]]},
+  {t:"PAT (₹ cr)",h:["Period","PAT","Margin"],r:[["FY26","57 (est.)","25.3% (est.)"],["H1 FY26","26 (est.)","24.7% (est.)"],["H1 FY27","18 (est.)","13.5% (est.)"]],n:EST+" FY26 uses annual report shares (27%); H1 uses deck shares (31% H1 FY26, 33% H1 FY27). FY25 left out: shares for this basket not available."}],
+ src:"Exchange filings; therapy shares from the FY26 annual report. Estimated split."}},
+{id:"cb5",p:"cb",label:"Market position",d:{
+ tables:[{t:"Share of India exports",w:1,h:["Product","CRISIL 2021","Company 2026"],r:[["Main antihistamine","45-55%","45-50%"],["Anti-asthma API","35-40%","30-40%"],["Vitamin B2","25-30%","n.a."]],n:"CRISIL figures from the Dec 2021 IPO prospectus (FY19-FY21). 2026 figures from company filings (Jul 2026)."}],
+ list:["Only five DMF or CEP records exist for the main antihistamine against hundreds of traders","Named Indian rivals in the prospectus: Keshava Organics, Harika Drugs, Sanofi India, Wanbury","Nine manufacturers and eleven CEPs exist for the anti-asthma API, so pricing is more competitive there"],
+ src:"FY26 annual report; public regulatory filing directories."}},
+{id:"cb6",p:"cb",label:"Customers",d:{
+ tables:[{t:"Concentration and exports (% of revenue)",h:["Year","Top 10 customers","Exports"],r:[["FY22","47%","76%"],["FY23","45%","80%"],["FY24","49%","79%"],["FY25","58%","85%"],["FY26","52%","82%"]],n:"Q2 FY27 investor presentation. Named long-standing customers include Syntec, Suanfarma, LNK International, Akums, AIC and Mankind."}],
+ lead:"Over 1,500 customers in 120+ countries. Top ten customers were 52% of FY26 revenue, but management says five or six of them are long-standing distributors serving hundreds of small formulators. Largest distributor relationships run beyond 15 years.",
+ list:["Switching supplier forces the customer into stability studies and a regulatory amendment, often 9 to 12 months","Management: a vendor, once created, stays 10 to 15 years"],
+ src:"Q2 FY27 investor presentation; Q1 FY25 earnings call."}},
+
+{id:"nl",p:"core",label:"New launches & CDMO",s:"~19% incl. long tail",c:"v3",a:90,d:{
+ lead:"Where the next leg of growth is supposed to come from: a cholesterol-drug building block, ADHD APIs, a scan-imaging dye, finished formulations and contract manufacturing at Ambarnath, plus early bets. The 19% share also holds analgesics (up from 2% to 6% in H1 FY27), anti-allergics, anti-hypertensives and a long tail.",
+ stats:[["H1 FY27 revenue","₹75 cr","derived, +45% YoY"],["FY26 revenue","₹157 cr","derived remainder"],["Launch pace","3-4 APIs a year","management target"],["Ambarnath cost","~₹60 cr","FY27, near-zero revenue"]],
+ src:"FY26 annual report; Q3 FY26 to Q2 FY27 call notes."}},
+{id:"nl1",p:"nl",label:"What it is",d:{
+ plain:"The company is opening new kitchens and adding new dishes. Each new dish needs the inspector to sign off before the best-paying customers can buy it, so the first year or two it sells to less fussy buyers at lower prices.",
+ lead:"New products first sell into semi-regulated markets at lower prices, then move to Europe and the US after 2 to 3 years of approvals. That is why new launches dilute margins early. Ambarnath adds finished medicines (tablets, injections, inhalers) on top of the API business."}},
+{id:"nl2",p:"nl",label:"Cholesterol block",d:{
+ t:"Cholesterol-drug building block",
+ lead:"An advanced intermediate for a widely used cholesterol drug, made fully in house (8 steps). Supriya says it is the only fully integrated Indian maker; India imports roughly 600 t a year, largely from China.",
+ time:[["Q3 FY26","250-300 t in FY27, full realisation that year"],["Q4 FY26","Very close to 300 t in FY27; contracts with 3-4 large users; full volume over 2-3 years"],["Q1 FY27","250 t is a two-year target; no FY27 tonnage"],["Q2 FY27","Mid-level monthly volumes; large contracts under discussion; significant revenue next year"]],
+ stats:[["Capacity","~1,000 t","Q2 FY26 call"],["Volume visibility","250-300 t","contracts with 3-4 users"],["Market","~$100 m","company estimate"]],
+ src:"Earnings call notes."}},
+{id:"nl3",p:"nl",label:"ADHD",d:{
+ lead:"One ADHD API launched in FY26 with strong LATAM and Europe demand, plus a non-infringing process patent filed. Two more ADHD products are in the pipeline, both controlled substances. A long-term US supply contract for advanced intermediates is at a very early stage.",
+ stats:[["API market","$100-150 m","company estimate"],["Approvals","3-4 months","Q2 FY27 call"]],
+ src:"Q4 FY26 and Q2 FY27 earnings call notes."}},
+{id:"nl4",p:"nl",label:"Scan dye",d:{
+ t:"Contrast media (scan-imaging dye)",
+ plain:"The dye a patient is given before a CT scan so the organs show up clearly. A large, growing product made by few players.",
+ lead:"Management sees room for 2 to 3 suppliers and does not aim for more than 40-50% share. API for non-regulated markets plus finished-product tie-ups at Ambarnath for regulated ones.",
+ time:[["Q4 FY25","First launch guided for Q2 FY26 (company guidance on earlier calls)"],["Q3 FY26","Launch in Q4 FY26"],["Q4 FY26","Moved to H2 FY27 for process improvement"],["Q1 FY27","H2 FY27; alternate process being evaluated"],["Q2 FY27","Hopefully next quarter (Q3 FY27)"]],
+ stats:[["Market","~$500 m","company estimate"]],
+ src:"Earnings call notes, FY25 to FY27."}},
+{id:"nl5",p:"nl",label:"Ambarnath plant",d:{
+ lead:"Finished-formulation and CDMO plant: injection, tablet, capsule and liquid inhalation lines, plus an R&D centre. Revenue in regulated markets needs EU approval; the EU audit was due to start the week after the Q2 FY27 call.",
+ stats:[["Capex","₹140-160 cr","Q3 FY26 call"],["Revenue potential","₹450-500 cr","design"],["Breakeven","₹160-200 cr","revenue, Q2 FY27"],["Running cost","~₹60 cr","FY27, near-zero revenue"]],
+ time:[["Q3 FY26","EU audit in 3-4 months, through by Q1 FY27; EBITDA positive ~Q3 FY27; revenue 2.5x capital value"],["Q4 FY26","EU audit H2 FY27 (Oct or Nov); full effect 2-3 years"],["Q1 FY27","Audit dates received: second half of November"],["Q2 FY27","Audit starts next week; FY27 revenue near zero; 1-1.5 year ramp after approval"]],
+ src:"Earnings call notes. USFDA audit dates still not available."}},
+{id:"nl6",p:"nl",label:"Early bets",d:{
+ list:["Whey protein (exclusive technology licence): samples approved, small orders expected; no large FY27 revenue","Weight-loss drug tablet: patent filed on a differentiated tablet; an Indian generic partnership is unsigned; revenue at least 2 years away","Cancer detection kit: awaiting regulator approval, timeline unclear","4 to 5 other APIs and intermediates in early CDMO talks with regulated-market customers"],
+ lead:"Optionality only. None is in the FY27 numbers and management has already pushed out protein revenue once.",
+ src:"Q3 FY26 to Q2 FY27 earnings call notes."}},
+{id:"nl7",p:"nl",label:"Revenue & margins",d:{
+ tables:[{t:"Revenue and EBITDA (₹ cr)",h:["Period","Revenue","EBITDA","Margin"],r:[["FY26","157","56 (est.)","35.5% (est.)"],["H1 FY26","52","19 (est.)","36.1% (est.)"],["H1 FY27","75","18 (est.)","23.4% (est.)"]]},
+  {t:"PAT (₹ cr)",h:["Period","PAT","Margin"],r:[["FY26","40 (est.)","25.3% (est.)"],["H1 FY26","13 (est.)","24.7% (est.)"],["H1 FY27","10 (est.)","13.5% (est.)"]],n:EST+" New products sell first into lower-priced markets, so their true margin is likely below the company average. Ambarnath ran at a loss in FY27 (~₹60 cr cost, near-zero revenue), which is about 6 points of the Q2 FY27 margin decline per management."}],
+ src:"Exchange filings; Q2 FY27 call notes. Estimated split."}},
+{id:"nl8",p:"nl",label:"Outlook",d:{
+ lead:"Guided to reach about 20% of revenue (new products plus CMO and CDMO) within two years per the Q3 FY26 call. The record so far: every dated milestone in this branch has slipped at least once in the last four calls.",
+ list:["Deck (Nov 2026): 30 finished products in development, 5 exhibit batches done, six EU dossiers planned this year, a novel combination product under discussion with an innovator","Patalganga Phase 1 (~₹200 cr): API and utility blocks first, ~40% complete in about 2.5 years","Lote F block: 150-200 KL, ₹40-50 cr, not started as of Q1 FY27","FY28 margin: management declined to guide until the EU audit outcome is known"],
+ src:"Earnings call notes; analytical judgement on track record."}},
+
+{id:"mm",p:"core",label:"Markets & moat",s:"Exports 80%, Europe largest",c:"nx",a:225,d:{
+ lead:"Export-led and regulated-market focused. The moat is approvals plus self-made ingredients plus capacity built ahead of demand. Weak spot: crude-linked inputs and permit-dependent controlled products.",
+ stats:[["Exports","80%","Q2 FY27 revenue"],["Self-made products","74%","of H1 FY27 revenue"],["US DMFs / CEPs","22 / 16","Q2 FY27 deck"]],
+ src:"Q2 FY27 investor presentation; earnings call notes."}},
+{id:"mm1",p:"mm",label:"Geography",d:{
+ bars:[{t:"Revenue by region, Q2 FY27 (%)",r:[["Europe",43,37,"43% (37%)"],["Asia",36,34,"36% (34%)"],["LATAM",12,21,"12% (21%)"],["N America",5,3,"5% (3%)"],["Others",4,5,"4% (5%)"]],n:"Thin bar and bracket: Q2 FY26. Q1 FY27 was Asia 39, Europe 35, LATAM 20, N America 3, Others 3."},
+  {t:"Revenue by region, H1 FY27 (%)",r:[["Europe",40,39,"40% (39%)"],["Asia",38,33,"38% (33%)"],["LATAM",16,19,"16% (19%)"],["N America",4,4,"4% (4%)"],["Others",2,5,"2% (5%)"]],n:"Thin bar: H1 FY26. Source: Q2 FY27 investor presentation."},
+  {t:"FY26 revenue by region (%)",r:[["Europe",40,null,"40%"],["Asia",33,null,"33%"],["LATAM",20,null,"20%"],["N America",4,null,"4%"],["Rest",3,null,"3%"]],n:"FY26 annual report regional chart."}],
+ lead:"The US is small because most of Supriya's buyers make finished medicines in Europe and LATAM. Management expects US exposure to build over 3 to 4 years through the anaesthetic and ADHD launches.",
+ src:"Q2 FY27 investor presentation; FY26 annual report; call notes."}},
+{id:"mm2",p:"mm",label:"Value chain",d:{
+ flow:[["Basic chemicals and solvents","Bought from Indian and Chinese vendors; many are crude derivatives"],["Starting materials, made in house","Up to 8 or 9 reaction steps; 74-76% of revenue is fully self-made"],["API at Lote","Campaign batches in multi-product blocks; inventory held through approvals"],["Customer qualifies the source","Validation and stability work, then names Supriya in its regulatory filing"],["Finished medicine","Formulator sells to distributors and pharmacies in 120+ countries"]],
+ lead:"Supriya bears the approval cost, capacity cost and inventory. Customers come looking for a non-Chinese approved source, so selling cost is low.",
+ src:"FY26 annual report."}},
+{id:"mm3",p:"mm",label:"Moat",d:{
+ list:["Approvals: USFDA four times (latest EIR VAI, Feb 2026), EDQM, Anvisa, Health Canada, NMPA, KFDA, COFEPRIS; 22 US DMFs, 16 CEPs, 10 Brazil CADIFA, 7 Korea KDMF, 4 China NMPA, 50+ country registrations, 500+ customer audit approvals","Switching cost: changing an API source in a US filing needs stability data and about 6 to 10 months of review","Self-made inputs: 20 backward-integrated products, 76% of FY26 and 74% of H1 FY27 revenue","Capacity ahead of demand: Module E, Ambarnath and Patalganga built before contracts","Controlled-substance licences: few legal suppliers, advance payment on many shipments"],
+ lead:"Strategy is to fight China, not Indian rivals. The chairman says a price fight with Indian makers would take EBITDA margin to about 7%.",
+ src:"Q2 FY27 investor presentation; FY26 annual report."}},
+{id:"mm4",p:"mm",label:"Raw materials",d:{
+ tables:[{t:"Where each ₹100 of FY26 revenue went",h:["Item","₹ cr","Per ₹100"],r:[["Materials","254.0","30.7"],["Employees","96.7","11.7"],["Other expenses","183.1","22.1"],["Depreciation","28.4","3.4"],["Tax","65.7","7.9"],["Net profit","209.1","25.3"]],n:"Other income ₹11.5 cr and finance cost ₹1.9 cr not shown."},
+  {t:"Input cost pass-through",h:["Item","What happened"],w:1,r:[["Solvents and starting materials","Rose through Q1 and Q2 FY27 with crude and geopolitics"],["Purchase-order business","Price increases passed on per PO"],["Large regulated contracts","Locked at old prices; new POs at higher prices started, full effect over the next 2 quarters"],["Pushback","Some large Indian pharma customers resisting price increases (CFO, Q2 FY27 call)"],["Power (Q1 FY27)","Solar policy change cost ~₹8 cr at EBITDA"]]}],
+ src:"FY26 annual report P&L; Q1 and Q2 FY27 call notes. Management estimate: ~3 points of the Q2 margin drop from raw materials."}},
+{id:"mm5",p:"mm",label:"Footprint",d:{
+ tables:[{t:"Lote blocks (KLPD)",h:["Block","Year","Capacity"],r:[["A","1993","157"],["B","1994","195"],["C","2014","30"],["D","2021","215"],["E","2024","335"],["Total","","932"]],n:"Utilisation: FY22 47%, FY23 70%, FY24 86%, FY25 70%, FY26 74%, H1 FY27 73% (deck)."},
+  {t:"Sites",h:["Site","Role","Status"],w:1,r:[["Lote Parshuram","API, 5 blocks, 932 KLPD, R&D","USFDA EIR VAI (Feb 2026)"],["Ambarnath","Finished formulations, CDMO, R&D","EU audit Nov 2026; USFDA undated"],["Patalganga (Isambe)","API and utilities, then formulations","Boundary wall stage; Phase 1 ~₹200 cr"],["Lote F block","150-200 KL expansion","To start in coming quarters"]]}],
+ lead:"Spare room: the liquid anaesthetic capacity (~1,100 t) is several years ahead of demand, and Ambarnath is near idle until approval. A new vitamin block was commissioned and debottlenecking civil work has started across blocks.",
+ src:"Q2 FY27 investor presentation; earnings call notes."}},
+
+{id:"sp",p:"core",label:"Structure & people",s:"Promoters 68.3%, founder-led",c:"nx",a:315,d:{
+ lead:"Single listed company with no subsidiaries; Dr Satish Wagh alone holds 67.64% and the family 68.30%, nil pledge, no promoter selling since listing. Rated IND A+/Positive (long term) and IND A1 by India Ratings on ₹1,140 cr of facilities (30 Dec 2025), up from ICRA A (Positive).",
+ flow:[["Wagh family (promoters)","68.30%, of which Satish Wagh 67.64%; nil pledge"],["Supriya Lifescience Ltd","Listed Dec 2021 (NSE: SUPRIYA, BSE: 543434)"],["Plants","Lote Parshuram (API), Ambarnath (formulations and CDMO), Patalganga (under build)"]],
+ src:"Exchange shareholding data; India Ratings rating rationale (Dec 2025)."}},
+{id:"sp1",p:"sp",label:"Management",d:{
+ tables:[{t:"Key people",h:["Name","Role"],w:1,r:[["Dr Satish Wagh","Founder, Executive Chairman and Whole-time Director"],["Dr Saloni Wagh","Managing Director (PhD chemistry)"],["Shivani Wagh","Joint Managing Director"],["Krishna Raghunathan","CFO, CA; earlier at Dr Reddy's and Granules"],["Mangesh Vaze","COO, joined Q2 FY27; 30+ years in API operations"],["Dr Shirish Ambekar","Heads the CMO and CDMO team"]]}],
+ lead:"R&D headcount rose from 20-30 to almost 70 (90 scientists across three centres per the FY26 AR). Q2 FY27: management conceded a communication gap on margin guidance under repeated questioning.",
+ src:"Q2 FY27 investor presentation; earnings call notes; FY26 annual report."}},
+{id:"sp2",p:"sp",label:"Ownership",d:{
+ tables:[{t:"Shareholding (%)",h:["Quarter","Promoter","FII","DII","Public"],r:[["Jun 2025","68.30","6.78","4.86","20.08"],["Sep 2025","68.30","5.46","5.22","21.02"],["Dec 2025","68.30","5.19","5.00","21.49"],["Mar 2026","68.30","5.16","5.70","20.83"],["Jun 2026","68.30","6.18","5.30","20.21"],["Sep 2026","68.30","6.45","5.47","19.80"]],n:"Shareholders fell from 91,928 (Jun 2025) to 78,561 (Sep 2026)."},
+  {t:"Named holders (%)",w:1,h:["Holder","Dec 2025","Sep 2026"],r:[["Satish Wagh","67.64","67.64"],["Cohesion MK Best Ideas","2.54","3.17"],["Aditya Birla Sun Life Insurance","2.11","2.16"]],n:"Hornbill Orchid India Fund (1.89%) dropped below disclosure after Jun 2025."}],
+ lead:"Promoter stake unchanged for 12 quarters. Institutions hold about 12%; one FII has been adding steadily. Free float is thin at about 32%.",
+ src:"Exchange shareholding data."}},
+{id:"sp3",p:"sp",label:"Forensic",d:{
+ list:["GST demand of ₹60.38 cr (₹30.19 cr tax plus equal penalty) for alleged double refund, July 2025, contested in the Bombay High Court. Equal to 29% of FY26 PAT, yet not in the ₹8.81 cr contingent liabilities note","Customs case: a general manager held in judicial custody over a psychotropic export consignment whose permit lapsed; bail granted, Supreme Court quashing petition filed (verdict expected by 15 Dec 2026). No provision, and the sale remains booked","Retrospective solar power charge of ₹4.5-5 cr, sub judice","Cash conversion: 10-year CFO only 0.58x EBITDA; FY26 receivables up 63% against 19% revenue growth","FX gain (₹14.6 cr) and export incentives (₹10.9 cr) sit inside FY26 revenue: 8.7% of EBITDA","Four family members hold executive seats; Chairman pay was 274x the median employee in FY26; about 42-43% of institutional votes went against three re-designations (Jul 2024)","Clean side: unqualified audits FY22-FY26 (Kakaria and Associates), nil related-party transactions, no subsidiaries, no promoter selling","Disclosure quality: reactor capacity shown as 932, 1,050 and 597 KL in different FY26 documents; Mar 2026 cash split differs between the deck and the results filing; deck shows Q2 FY27 EPS as ₹5.04 against ₹3.63 implied by PAT"],
+ src:"FY26 annual report (notes to accounts, contingent liabilities, remuneration, AGM voting results); Q2 FY27 deck and results filing; earnings call notes."}},
+{id:"sp4",p:"sp",label:"Capital allocation",d:{
+ stats:[["Cash + investments","₹182 cr","30 Sep 2026"],["H1 FY27 capex","₹35 cr",""],["H1 FY27 CFO","₹61 cr",""]],
+ lead:"Board approved on 2 Dec 2026 an open-market buyback of up to ₹85 cr at a maximum ₹835 a share (up to 10,17,964 shares, about 1.3% of equity), with at least ₹63.75 cr to be used.",
+ list:["Funding need alongside: Patalganga Phase 1 ~₹200 cr over about 2.5 years and Lote F block ₹40-50 cr","Sep 2026 balance sheet: cash ₹41 cr, other bank balances ₹35 cr, investments ₹107 cr. About ₹150 cr was earmarked for Patalganga at the Q1 FY27 call, so the buyback competes for the same pool","No working capital limits drawn except LCs and BGs","Dividend ₹1 a share (FY26 final)"],
+ src:"BSE board outcome filing (2 Dec 2026), news reports; H1 FY27 balance sheet and cash flow (results filing, 6 Nov 2026); call notes."}},
+
+{id:"fi",p:"core",label:"Financials",s:"FY26 ₹828 cr, 35.5% EBITDA",c:"nx",a:45,d:{
+ lead:"Five years of fast growth with high margins, then a sharp margin break in FY27. H1 FY27 revenue ₹396 cr (+15%), EBITDA ₹93 cr (23.4% margin), PAT ₹53 cr (-37.5%).",
+ stats:[["FY26 revenue","₹828 cr","+18.9%"],["FY26 PAT","₹209 cr","+11.3%"],["H1 FY27 PAT","₹53 cr","vs ₹85 cr"]],
+ tables:[{t:"Growth and returns",h:["Period","Sales","EBITDA","PAT","Avg ROCE"],r:[["1 year","19%","13%","11%","23%"],["3 years","22%","32%","33%","23%"],["5 years","16%","11%","11%","24%"],["TTM","23%","2%","-3%","19%"]],n:"CAGRs to FY26; TTM is growth against the prior 12 months."}],
+ src:"Reported financials (exchange filings); Q2 FY27 investor presentation."}},
+{id:"fi1",p:"fi",label:"Quarterly trend",d:{
+ cols:[{t:"Revenue (₹ cr)",r:[["Q3<br>FY25",185.7,"186"],["Q4<br>FY25",184.1,"184"],["Q1<br>FY26",145.1,"145"],["Q2<br>FY26",199.8,"200"],["Q3<br>FY26",206.4,"206"],["Q4<br>FY26",276.5,"277"],["Q1<br>FY27",189.8,"190"],["Q2<br>FY27",206.3,"206"]]},
+  {t:"EBITDA margin (%)",r:[["Q3<br>FY25",35.5,"35.5"],["Q4<br>FY25",36.7,"36.7"],["Q1<br>FY26",35.6,"35.6"],["Q2<br>FY26",36.4,"36.4"],["Q3<br>FY26",34.9,"34.9"],["Q4<br>FY26",35.3,"35.3"],["Q1<br>FY27",25.0,"25.0"],["Q2<br>FY27",22.0,"22.0"]]}],
+ lead:"Margin held at 35-37% for six quarters, then fell 10 to 13 points. Q1: water shortage and power cost; Q2: Ambarnath cost, LATAM mix and raw materials.",
+ src:"Exchange filings. EBITDA excludes other income."}},
+{id:"fi2",p:"fi",label:"Annual",d:{
+ tables:[{t:"P&L (₹ cr)",h:["Year","Revenue","EBITDA","Margin"],r:[["FY22","530","214","40.4%"],["FY23","461","129","28.0%"],["FY24","570","173","30.3%"],["FY25","696","261","37.4%"],["FY26","828","294","35.5%"]]},
+  {t:"Profit and returns",h:["Year","PAT","Margin","ROE","ROCE"],r:[["FY22","152","28.6%","24.7%","32.9%"],["FY23","90","19.5%","12.9%","17.5%"],["FY24","119","20.9%","15.0%","20.4%"],["FY25","188","27.0%","18.9%","25.0%"],["FY26","209","25.3%","17.5%","23.0%"]],n:"ROE from the company deck; ROCE derived from reported financials; definitions vary, and other common calculations give 21.5% to 25% for FY26. FY23 was a down year; returns since are diluted by capacity built ahead of demand."}],
+ src:"Exchange filings; Q2 FY27 investor presentation (ROE)."}},
+{id:"fi3",p:"fi",label:"Cash flow",d:{
+ tables:[{t:"Cash flow (₹ cr)",h:["Year","CFO","Capex","FCF","CFO/PAT"],r:[["FY22","48.8","59.9","-11.1","0.32"],["FY23","63.6","107.9","-44.3","0.71"],["FY24","113.3","145.7","-32.4","0.95"],["FY25","164.7","162.4","2.3","0.88"],["FY26","185.8","152.2","33.5","0.89"],["H1 FY27","60.9","35.4","25.5","1.14"]],n:"CFO/PAT derived. Five-year cumulative FCF is negative (about -₹52 cr) as capex funded Block E and Ambarnath."},
+  {t:"Working capital (H1 FY27, ₹ cr)",h:["Item","Mar 2026","Sep 2026"],r:[["Inventory","159.6","265.2"],["Receivables","219.4","125.6"],["Payables","110.8","107.1"]],n:"H1 CFO was helped by ₹94 cr of receivable collections, almost all absorbed by a ₹106 cr inventory build. Company-stated FY26 days: inventory 197, receivables 78, payables 105, net working capital 170 (on year-end balances: 229 / 97 / 159)."}],
+ lead:"High-margin business that has consumed its cash building capacity. FY27 adds Patalganga capex and the buyback while EBITDA is lower.",
+ src:"Reported cash flow statements; H1 FY27 results filing; Q2 FY27 deck."}},
+{id:"fi4",p:"fi",label:"Valuation",d:{
+ lead:"Method: EV/EBITDA primary, P/E as cross-check. An API maker in a heavy build phase, debt free, with ₹35-40 cr of FY27 depreciation and a loss-making new plant; EV/EBITDA strips the start-up depreciation and compares cleanly across the cycle.",
+ tables:[{t:"Against own history and industry",h:["","Now","3y med","5y med","Industry"],r:[["EV/EBITDA","20.3x","22.9x","22.9x","18.9x"],["P/E","30.2x","28.8x","24.3x","39.8x"],["P/B","4.3x","5.7x","5.7x","3.1x"]],n:"Market data, 5 Dec 2026. The EV/EBITDA history available covers only Apr 2025 to Dec 2026 (range 15.0x to 27.6x), so the EV/EBITDA medians are a 20-month median, not a true 5-year one."},{t:"Year-end and forward",h:["Point","EV/EBITDA","P/E"],r:[["FY23 end","10.8x","17.1x"],["FY24 end","15.3x","24.0x"],["FY25 end","21.5x","31.3x"],["FY26 end","14.7x","21.6x"],["On FY27 guide","~22x","n.a."]],n:"Year-end multiples use EBITDA including other income. On FY27 guide is derived: EV of about ₹5,300 cr over ₹1,000 cr revenue at a 24% margin (₹240 cr EBITDA)."}],
+ list:["On EV/EBITDA, the primary measure, the stock sits about 11% below its 20-month median of 22.9x but above the industry at 18.9x","On P/E it still trades about 24% above its 5-year median, because earnings fell faster than the price; it is below the industry P/E of 39.8x","On the FY27 guide, EV/EBITDA rises to about 22x, so the discount to its own median disappears unless margins recover in FY28"],
+ src:"Market data (5 Dec 2026); year-end prices and reported financials; derived forward multiple."}},
+{id:"fi5",p:"fi",label:"Peers",d:{
+ tables:[{t:"Valuation, listed pharma API peers",h:["Company","Mcap ₹ cr","P/E","P/S"],r:[["Aarti Pharma","9,809","38.2x","4.5x"],["Symbiotec","9,759","72.0x","11.2x"],["Orchid","6,509","152.4x","5.3x"],["<b>Supriya</b>","<b>5,348</b>","<b>30.2x</b>","<b>6.1x</b>"],["IOL Chem","5,097","25.1x","1.9x"],["Morepen","4,884","26.0x","2.1x"],["SMS","4,758","40.1x","4.9x"]]},
+  {t:"TTM growth",h:["Company","Rev ₹ cr","Rev gr.","PAT gr."],r:[["Aarti Pharma","2,161","13.4%","7.1%"],["Symbiotec","869","n.a.","n.a."],["Orchid","1,221","20.1%","16.5%"],["<b>Supriya</b>","<b>879</b>","<b>23.0%</b>","<b>-2.8%</b>"],["IOL Chem","2,751","26.8%","75.4%"],["Morepen","2,286","30.2%","89.5%"],["SMS","971","13.0%","28.3%"]],n:"Peer median P/E (excluding Supriya) is about 39x; Supriya trades below it but is the only name with falling TTM profit. Peer set is by market cap in the industry, not by business mix."}],
+ src:"Market data and reported financials (4 Dec 2026)."}},
+{id:"fi6",p:"fi",label:"Guidance",d:{
+ tables:[{t:"Company guidance (Q2 FY27 call unless noted)",h:["Item","Guidance"],w:1,r:[["FY27 revenue","~₹1,000 cr (H2 needs ~₹604 cr, +25% vs H2 FY26, derived)"],["FY27 EBITDA margin","23-25%, cut from 33-35%"],["FY28 margin","Not guided"],["Revenue growth","20%+ a year for 3-4 years"],["FY28 revenue","₹1,600 cr target stated Dec 2025 (press); not repeated on recent calls"],["Lote","New F block and a new nasal line planned; debottlenecking under way (deck)"],["Ambarnath","Breakeven at ₹160-200 cr revenue, 1-1.5 years after EU approval"],["Tax rate","~25.17% (Q4 FY26 call)"],["Depreciation","₹35-40 cr in FY27 (Q1 FY27 call)"]]}],
+ src:"Earnings call notes; Dec 2025 press coverage listed on the company website."}},
+
+{id:"cc",p:"core",label:"Concall highlights",s:"4 calls, Q3 FY26 to Q2 FY27",c:"nx",a:135,d:{
+ lead:"Four earnings calls held in the last four quarters. The tone moved from confident delivery language in May 2026 to a margin guidance cut and an acknowledged communication gap in November 2026.",
+ src:"Q2 FY27 call transcript (6 Nov 2026); earnings call notes for Q3 FY26 (Feb 2026), Q4 FY26 (May 2026) and Q1 FY27 (Aug 2026)."}},
+{id:"cc1",p:"cc",label:"Latest call",d:{
+ t:"Q2 FY27 call (6 Nov 2026)",
+ stats:[["Revenue","₹206 cr","+3% YoY"],["EBITDA margin","22.0%","vs 36.4%"],["FY27 margin guide","23-25%","was 33-35%"]],
+ list:["EBITDA margin guidance cut to 23-25% (about 25% for the full year) from 33-35%. Of the 11-12 point drop from the usual 34-35%: ~6 Ambarnath cost, ~3 LATAM and mix, ~3 raw materials and solvents. CFO called it an aberration, not a change in the business","FY27 revenue of ₹1,000 cr held: very confident, citing the order book and ~₹265 cr of inventory. That needs H2 of ~₹604 cr against H1 of ₹396 cr (derived)","Colombia, Peru and Uruguay reclassified high-margin products as controlled with immediate effect; customer import permits take 4-5 months, so the sales are deferred for the next two quarters. LATAM fell from 21% to 12% of exports","Ambarnath: EU audit the week after the call, FY27 revenue close to zero, ~₹60 cr of cost this year, breakeven at ₹160-200 cr revenue about 1-1.5 years after approval. Anaesthetic CDMO contract very close to signing, announcement in the coming weeks","Not addressed: the share of revenue hit by LATAM (asked, not quantified); gross margin (declined); FY28 margin (CFO declined until the EU audit outcome)"],
+ src:"Q2 FY27 earnings call transcript (6 Nov 2026, filed 13 Nov 2026)."}},
+{id:"cc2",p:"cc",label:"4-quarter trend",d:{
+ tables:[{t:"Scorecard",h:["Theme","Status"],r:[["FY26 ~20% growth","Delivered"],["FY27 ₹1,000 cr revenue","Partial"],["33-35% EBITDA margin","Not delivered"],["Ambarnath approval and revenue","Not delivered"],["Anaesthetic CDMO contract","Not delivered"],["Cholesterol building block volume","Partial"],["Scan dye launch","Not delivered"]],n:"Status is analytical judgement against reported numbers and dated promises as of 4 Dec 2026. Longer record (company guidance on calls since FY22): growth and capacity promises mostly delivered (FY25 and FY26 growth, Patalganga start, backward integration); timeline and margin promises often missed (contrast media first due Q2 FY26, USFDA audit timing, CADIFA count, capex caps, asset turns of 2-2.5x, GLP-1 revenue in FY27)."},
+  {t:"Revenue",h:["Quarter","What was said or guided"],w:1,r:[["Q3 FY26 (Feb)","~20% FY26 growth, mostly in Q4; ₹1,000 cr in FY27"],["Q4 FY26 (May)","FY26 delivered at 18.9%; FY27 ₹1,000 cr firmly on track"],["Q1 FY27 (Aug)","₹1,000 cr held; H2 much stronger; growth above 20% possible"],["Q2 FY27 (6 Nov)","₹1,000 cr held: very confident on order book and inventory"]],n:"Progress: FY26 ₹828 cr (+18.9%). H1 FY27 ₹396 cr, 40% of the target. Guidance held, not yet cut."},
+  {t:"EBITDA margin",h:["Quarter","What was said or guided"],w:1,r:[["Q3 FY26","33-35%, held for two years"],["Q4 FY26","33-35% for the next 5-6 years"],["Q1 FY27","33-35% for at least 3-4 years; an investor quoted the Q1 call as very confident of 32-35%"],["Q2 FY27","Cut to 23-25% (about 25%) for FY27; FY28 not guided"]],n:"Progress: FY26 35.5%; Q1 FY27 25.0%; Q2 FY27 22.0%. Horizon shortened twice before the cut."},
+  {t:"Ambarnath",h:["Quarter","What was said or guided"],w:1,r:[["Q3 FY26","EU audit through by Q1 FY27; EBITDA positive ~Q3 FY27"],["Q4 FY26","EU audit H2 FY27; full effect 2-3 years"],["Q1 FY27","EU audit second half of November"],["Q2 FY27","Audit next week; FY27 revenue near zero"]],n:"Progress: three slips on timing; EBITDA-positive target dropped; ~₹60 cr cost in FY27."},
+  {t:"Anaesthetic CDMO contract",h:["Quarter","What was said or guided"],w:1,r:[["Q3 FY26","Couple of large CMO contracts at term-sheet stage"],["Q4 FY26","Advanced talks, no term sheet"],["Q1 FY27","Close to term sheet; announcement next quarter"],["Q2 FY27","Very close to signing; announcement in coming weeks"]],n:"Progress: no signing announcement found as of 4 Dec 2026."},
+  {t:"Cholesterol building block",h:["Quarter","What was said or guided"],w:1,r:[["Q3 FY26","250-300 t fully in FY27"],["Q4 FY26","Close to 300 t in FY27; full volume over 2-3 years"],["Q1 FY27","250 t is a two-year target"],["Q2 FY27","Mid-level volumes; significant revenue next year"]],n:"Progress: volume guidance pushed out by about a year; product is selling."},
+  {t:"Scan dye launch",h:["Quarter","What was said or guided"],w:1,r:[["Q3 FY26","Launch Q4 FY26"],["Q4 FY26","H2 FY27"],["Q1 FY27","H2 FY27"],["Q2 FY27","Hopefully next quarter"]],n:"Progress: not launched. First guided for Q2 FY26 (on earlier calls), so about five quarters late."}],
+ src:"Q2 FY27 rows checked against the call transcript (6 Nov 2026); Q3 FY26 to Q1 FY27 rows from earnings call notes; company guidance on calls since FY22; reported numbers from exchange filings. Status is analytical judgement."}},
+
+{id:"ww",p:"core",label:"What to watch",s:"Next 2 quarters",c:"nx",a:270,d:{
+ lead:"The next two quarters decide whether FY27 is a one-year dip or a lower base: Ambarnath approval, LATAM permits, the CDMO signing and price pass-through.",
+ src:"Analytical judgement based on call notes and filings."}},
+{id:"ww1",p:"ww",label:"Checklist",d:{
+ tables:[{t:"Next 2 quarters",h:["What to watch","Healthy read"],w:1,r:[["Ambarnath EU audit outcome","Approval without major observations by Q4 FY27"],["CDMO contract","Signed and announced, with volume and tenure disclosed"],["H2 FY27 revenue","Q3 + Q4 near ₹600 cr; else the ₹1,000 cr guide is at risk"],["EBITDA margin","Q3 and Q4 at or above 25% as pass-through lands"],["LATAM permits","LATAM share of exports back toward 20%"],["Inventory and receivables","Inventory down from ~₹265 cr; receivable days back toward 80-85"],["Customs case","Supreme Court verdict (expected by 15 Dec 2026)"],["GST demand","Bombay High Court outcome on the ₹60.38 cr notice"],["Buyback execution","Pace of open-market purchases against capex needs"]]}],
+ src:"Q2 FY27 call notes; BSE buyback filing."}},
+{id:"ww2",p:"ww",label:"Bull case",d:{
+ list:["EU approval unlocks Ambarnath (₹450-500 cr design) and the finished-product leg of the CDMO contract","Exclusive anaesthetic CDMO volume fills the ~1,100 t capacity over 4 to 5 years","LATAM permits normalise; management says demand is deferred, not lost","Cholesterol building block and ADHD products contribute meaningfully in FY28","FY27 earnings base is depressed, so FY28 growth can be steep if margins return toward 30%+"],
+ src:"Management statements on earnings calls; analytical judgement."}},
+{id:"ww3",p:"ww",label:"Risks",d:{
+ list:["Guidance credibility: margin guide cut by 10 points three months after it was reaffirmed; most dated milestones slipped","Regulatory dependence: controlled substances and permit rules can stop high-margin sales overnight","Concentration: anaesthetics 54% of revenue; top ten customers 52%","Working capital: cash conversion cycle of 144 days and rising inventory","Cash: thin free cash flow, ₹200 cr Patalganga capex and an ₹85 cr buyback in the same window","Ambarnath drag continues into FY28 until revenue crosses ₹160-200 cr","Legal: ₹60.38 cr GST demand not carried in contingent liabilities, plus the customs case and solar charge, none provided for","Governance: founder holds 67.6% and four family members are executive directors"],
+ src:"Filings and earnings calls; analytical judgement."}}
+];
+
+// ===== END DATA =====
+const C={v1:'var(--v1)',v2:'var(--v2)',v3:'var(--v3)',v4:'var(--v4)',nx:'var(--nx)'};
+const byId={};NODES.forEach(n=>byId[n.id]=n);
+const kidsOf=id=>NODES.filter(n=>n.p===id);
+const L1=kidsOf('core');
+NODES.forEach(n=>{n.br=n.p==='core'?n.id:(n.p&&n.p!=='core'?n.p:null);n.col=n.id==='core'?'var(--ink)':C[byId[n.br].c]});
+
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+class S{constructor(v,pos){this.v=v;this.t=v;this.vel=0;this.pos=pos;this.cfg(.4,1)}
+ cfg(r,d){this.k=(2*Math.PI/r)**2;this.c=4*Math.PI*d/r}
+ set(t,r=.4,d=1,vel){this.t=t;this.cfg(r,d);if(vel!=null)this.vel=vel}
+ jump(v){this.v=this.t=v;this.vel=0}
+ step(dt){if(RM.matches&&this.pos){this.jump(this.t);return true}
+  const n=Math.ceil(dt/.004),h=dt/n;for(let i=0;i<n;i++){const a=-this.k*(this.v-this.t)-this.c*this.vel;this.vel+=a*h;this.v+=this.vel*h}
+  const e=this.pos?.05:.001;if(Math.abs(this.vel)<e*4&&Math.abs(this.v-this.t)<e){this.jump(this.t);return true}return false}}
+
+const stage=document.getElementById('stage'),world=document.getElementById('world'),svg=document.getElementById('links'),sheet=document.getElementById('sheet');
+const state={mode:'focus',exp:(L1.find(n=>n.c!=='nx')||L1[0]).id,sel:null};
+const cam={x:new S(0,1),y:new S(0,1),z:new S(.8,1)};
+const sp=new S(0,0);
+let W=innerWidth,H=innerHeight;
+
+document.title=COMPANY.name+' Mind Web | Avalon Investments';document.getElementById('hTitle').textContent=(COMPANY.short||COMPANY.name)+': business map';
+document.getElementById('legend').innerHTML=COMPANY.legend.map(l=>`<span style="--c:var(--${l[1]})">${l[0]}</span>`).join('');
+// build nodes
+NODES.forEach(n=>{const b=document.createElement('button');b.className='n '+(n.id==='core'?'core':n.p==='core'?'l1':'lf');b.style.setProperty('--c',n.col);b.dataset.id=n.id;b.setAttribute('aria-label',n.label+(n.s?', '+n.s:''));
+ if(n.id==='core'){const k=COMPANY;b.innerHTML=`<span class="in"><span class="h">${k.short||k.name}</span><span class="dsc">${k.desc}</span><span class="mix">${k.mix.map(m=>`<i style="width:${m.pct}%;background:var(--${m.c})"></i>`).join('')}<i style="flex:1;background:color-mix(in srgb,var(--bg) 35%,transparent)"></i></span><span class="mixl">${k.mix.map(m=>`<span style="--c:var(--${m.c})">${m.label} ${m.pct}%</span>`).join('')}</span><span class="kf">${k.kf.map(f=>`<span><b>${f[0]}</b><span>${f[1]}</span></span>`).join('')}</span></span>`}
+ else if(n.p==='core'){b.innerHTML=`<span class="in"><i></i><b>${n.label}</b><small>${n.s}</small></span>`}
+ else b.innerHTML=`<span class="in"><i></i><span>${n.label}</span></span>`;
+ world.appendChild(b);n.el=b;
+ n.x=new S(0,1);n.y=new S(0,1);n.o=new S(n.p&&n.p!=='core'?0:1,0);n.sc=new S(1,0);
+ if(n.p){const pa=document.createElementNS('http://www.w3.org/2000/svg','path');pa.style.stroke=n.p==='core'?'var(--hair)':n.col;svg.appendChild(pa);n.pa=pa}
+ b.addEventListener('click',()=>{if(moved){moved=false;return}tap(n.id)});
+});
+function measure(){NODES.forEach(n=>{n.w=n.el.offsetWidth;n.h=n.el.offsetHeight})}
+
+function visible(n){if(!n.p||n.p==='core')return true;return state.mode==='all'||state.exp===n.p}
+function layout(){
+ const all=state.mode==='all',R1=all?410:300;
+ const tot=NODES.filter(n=>n.p&&n.p!=='core').length;
+ const order=[...L1].sort((a,b)=>a.a-b.a);
+ let acc=-Math.PI*kidsOf(order[0].id).length/tot;
+ const pos={core:[0,0]};
+ order.forEach(p=>{const ks=kidsOf(p.id),w=2*Math.PI*ks.length/tot;let th=all?acc+w/2:p.a*Math.PI/180;
+  pos[p.id]=[Math.cos(th)*R1,Math.sin(th)*R1];p.th=th;
+  ks.forEach((k,j)=>{let a,r;
+   if(all){a=acc+w*(j+.5)/ks.length;r=j%2?760:630}
+   else{const st=110/560;a=th+(j-(ks.length-1)/2)*st;r=j%2?650:540}
+   pos[k.id]=[Math.cos(a)*r,Math.sin(a)*r]});
+  acc+=w});
+ NODES.forEach(n=>{const v=visible(n);let [x,y]=pos[n.id];
+  if(!v){[x,y]=pos[n.p]}
+  const mom=n.p&&n.p!=='core';
+  n.x.set(x,.5,mom&&v?.85:1);n.y.set(y,.5,mom&&v?.85:1);
+  n.o.set(v?1:0,v?.35:.22,1);n.sc.set(v?1:.4,.4,v?.8:1);
+  n.el.classList.toggle('off',!v);n.el.tabIndex=v?0:-1;n.el.setAttribute('aria-hidden',v?'false':'true');
+  n.el.classList.toggle('open',state.mode==='focus'&&state.exp===n.id);
+  n.el.classList.toggle('sel',state.sel===n.id)});
+ document.getElementById('vFocus').setAttribute('aria-pressed',!all);document.getElementById('vAll').setAttribute('aria-pressed',all);
+ kick();
+}
+const mobile=()=>innerWidth<=640;
+function avail(){const top=(document.querySelector('.bar').offsetHeight)+12;let l=16,r=W-16,b=H-70;
+ if(state.sel){if(mobile())b=H-sheet.offsetHeight-12;else r=W-sheet.offsetWidth-28}
+ return{l,t:top,r,b}}
+function bbox(pred){let a=[1e9,1e9,-1e9,-1e9];NODES.forEach(n=>{if(!pred(n))return;const x=n.x.t,y=n.y.t;a[0]=Math.min(a[0],x-n.w/2);a[1]=Math.min(a[1],y-n.h/2);a[2]=Math.max(a[2],x+n.w/2);a[3]=Math.max(a[3],y+n.h/2)});return a}
+function fit(pred=visible){const b=bbox(pred),A=avail(),pad=24;
+ const z=Math.max(.28,Math.min(1.1,Math.min((A.r-A.l-pad*2)/(b[2]-b[0]),(A.b-A.t-pad*2)/(b[3]-b[1]))));
+ const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ax=(A.l+A.r)/2,ay=(A.t+A.b)/2;
+ cam.z.set(z,.55,1);cam.x.set(ax-W/2-cx*z,.55,1);cam.y.set(ay-H/2-cy*z,.55,1);kick()}
+function ensure(n){const A=avail(),z=cam.z.t;const sx=W/2+cam.x.t+n.x.t*z,sy=H/2+cam.y.t+n.y.t*z;let dx=0,dy=0;
+ if(sx<A.l+80)dx=A.l+80-sx;if(sx>A.r-80)dx=A.r-80-sx;if(sy<A.t+40)dy=A.t+40-sy;if(sy>A.b-40)dy=A.b-40-sy;
+ if(dx||dy){cam.x.set(cam.x.t+dx,.5,1);cam.y.set(cam.y.t+dy,.5,1);kick()}}
+
+function tap(id){const n=byId[id];
+ if(n.p==='core'){if(state.mode==='focus'&&state.exp===id&&state.sel===id){state.exp=null;close(false);layout();fit();return}
+  state.mode='focus';state.exp=id;open(id);layout();fit();return}
+ if(n.p&&state.mode==='focus'&&state.exp!==n.p){state.exp=n.p;open(id);layout();fit();return}
+ open(id);layout();requestAnimationFrame(()=>ensure(n));}
+
+// sheet
+const blk=(d,col)=>{let h='';
+ if(d.lead)h+=`<p class="lead">${d.lead}</p>`;
+ if(d.plain)h+=`<div class="plain"><b>In plain words</b><p>${d.plain}</p></div>`;
+ if(d.stats)h+=`<div class="stats">${d.stats.map(s=>`<div class="st">${s[0]?`<span>${s[0]}</span>`:''}<b>${s[1]}</b>${s[2]?`<em>${s[2]}</em>`:''}</div>`).join('')}</div>`;
+ (d.bars||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>Math.max(r[1],r[2]||0)));h+=`<figure><figcaption>${b.t}</figcaption>${b.r.map(r=>`<div class="br"><span>${r[0]}</span><div class="trk">${r[2]!=null?`<i style="width:${r[1]/mx*100}%"></i><i class="g" style="width:${r[2]/mx*100}%"></i>`:`<i style="width:${r[1]/mx*100}%"></i>`}</div><b>${r[3]}</b></div>`).join('')}${b.n?`<p class="note">${b.n}</p>`:''}</figure>`});
+ (d.cols||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>r[1]));h+=`<figure><figcaption>${b.t}</figcaption><div class="cg">${b.r.map((r,i)=>`<div class="cc${i===b.r.length-1?' hi':''}"><b>${r[2]||r[1]}</b><span class="cb"><i style="height:${r[1]/mx*100}%"></i></span><span>${r[0]}</span></div>`).join('')}</div></figure>`});
+ if(d.flow)h+=`<ol class="flow">${d.flow.map(f=>`<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ol>`;
+ if(d.time)h+=`<ol class="flow time">${d.time.map(f=>`<li><i>${f[0]}</i><span>${f[1]}</span></li>`).join('')}</ol>`;
+ (d.tables||[]).forEach(t=>{h+=`<figure><figcaption>${t.t}</figcaption><div class="scroll"><table class="${t.w?'wordy':''}"><thead><tr>${t.h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${t.r.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.n?`<p class="note">${t.n}</p>`:''}</figure>`});
+ if(d.list)h+=`<ul class="list">${d.list.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ return h};
+function open(id){const n=byId[id],d=n.d;state.sel=id;
+ sheet.style.setProperty('--c',n.col);
+ document.getElementById('sKick').textContent=n.id==='core'?'Company':n.p==='core'?'Branch':byId[n.p].label;
+ document.getElementById('sTitle').textContent=d.t||n.label;
+ let h=blk(d);
+ const ks=kidsOf(id);if(ks.length&&id!=='core')h+=`<div><p class="cap">Explore this branch</p><div class="kids">${ks.map(k=>`<button data-go="${k.id}">${k.label}</button>`).join('')}</div></div>`;
+ if(id==='core')h+=`<div><p class="cap">Branches</p><div class="kids">${L1.map(k=>`<button data-go="${k.id}" style="--c:${k.col}">${k.label}</button>`).join('')}</div></div>`;
+ if(n.p&&n.p!=='core'){const sib=kidsOf(n.p),i=sib.indexOf(n);h+=`<div class="kids">${i>0?`<button data-go="${sib[i-1].id}">← ${sib[i-1].label}</button>`:''}${i<sib.length-1?`<button data-go="${sib[i+1].id}">${sib[i+1].label} →</button>`:''}</div>`}
+ if(d.src)h+=`<p class="src">Source: ${d.src}</p>`;
+ const sb=document.getElementById('sBody');sb.innerHTML=h;sb.scrollTop=0;
+ sheet.removeAttribute('inert');sp.set(1,.38,1);kick()}
+function close(refit=true){state.sel=null;sp.set(0,.32,1);NODES.forEach(n=>n.el.classList.remove('sel'));kick();setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350)}
+document.getElementById('sBody').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)tap(g.dataset.go)});
+document.getElementById('sClose').addEventListener('click',()=>{close();layout()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&state.sel){close();layout()}});
+
+// projection and rubber band (Designing Fluid Interfaces)
+const project=(v,d=.998)=>(v/1000)*d/(1-d);
+const rubber=(o,dim,c=.55)=>(o*dim*c)/(dim+c*Math.abs(o));
+
+// sheet drag
+let sd=null;const sHead=document.getElementById('sHead');
+sHead.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sHead.setPointerCapture(e.pointerId);const m=mobile();sd={m,D:m?sheet.offsetHeight:sheet.offsetWidth+24,s:m?e.clientY:e.clientX,p:sp.v,h:[]};sp.vel=0});
+sHead.addEventListener('pointermove',e=>{if(!sd)return;const c=sd.m?e.clientY:e.clientX,off=c-sd.s+(1-sd.p)*sd.D;let p=1-off/sd.D;if(p>1)p=1+rubber(p-1,1,.3);sp.jump(p);sd.h.push([c,performance.now()]);if(sd.h.length>6)sd.h.shift();kick()});
+sHead.addEventListener('pointerup',e=>{if(!sd)return;const h=sd.h;let v=0;if(h.length>1){const a=h[0],b=h[h.length-1];v=(b[0]-a[0])/Math.max(1,(b[1]-a[1]))*1000}
+ const off=(1-sp.v)*sd.D,proj=off+project(v,.99),shut=proj>sd.D*.35;const vel=-v/sd.D;
+ if(shut){state.sel=null;sp.set(0,.3,.85,vel);NODES.forEach(n=>n.el.classList.remove('sel'));setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350);layout()}else sp.set(1,.3,.85,vel);
+ sd=null;kick()});
+
+// canvas pan, pinch, wheel
+const ptr=new Map();let drag=null,pinch=null,moved=false;
+function bounds(){const b=bbox(visible),z=cam.z.v;return{x0:120-W/2-b[2]*z,x1:W-120-W/2-b[0]*z,y0:120-H/2-b[3]*z,y1:H-120-H/2-b[1]*z}}
+const clampR=(v,a,b,dim)=>v<a?a-rubber(a-v,dim):v>b?b+rubber(v-b,dim):v;
+stage.addEventListener('pointerdown',e=>{moved=false;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===1){drag={sx:e.clientX,sy:e.clientY,ox:cam.x.v,oy:cam.y.v,h:[[e.clientX,e.clientY,performance.now()]],on:false};cam.x.jump(cam.x.v);cam.y.jump(cam.y.v)}
+ else if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:cam.z.v};drag=null;moved=true}});
+addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&ptr.size===2){const [a,b]=[...ptr.values()];zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,true);return}
+ if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ if(!drag.on&&Math.hypot(dx,dy)>8){drag.on=true;moved=true;stage.classList.add('grabbing','panning')}
+ if(drag.on){const B=bounds();cam.x.jump(clampR(drag.ox+dx,B.x0,B.x1,W));cam.y.jump(clampR(drag.oy+dy,B.y0,B.y1,H));drag.h.push([e.clientX,e.clientY,performance.now()]);if(drag.h.length>6)drag.h.shift();kick()}});
+function up(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+ if(drag&&drag.on){const h=drag.h,a=h[0],b=h[h.length-1],dt=Math.max(1,b[2]-a[2]);let vx=(b[0]-a[0])/dt*1000,vy=(b[1]-a[1])/dt*1000;
+  if(performance.now()-b[2]>80){vx=0;vy=0}
+  const B=bounds();const tx=Math.min(B.x1,Math.max(B.x0,cam.x.v+project(vx))),ty=Math.min(B.y1,Math.max(B.y0,cam.y.v+project(vy)));
+  cam.x.set(tx,.6,1,vx);cam.y.set(ty,.6,1,vy);kick()}
+ drag=null;stage.classList.remove('grabbing','panning')}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+function zoomAt(sx,sy,nz,now){nz=Math.max(.25,Math.min(2.2,nz));const z=now?cam.z.v:cam.z.t,x=now?cam.x.v:cam.x.t,y=now?cam.y.v:cam.y.t;
+ const wx=(sx-W/2-x)/z,wy=(sy-H/2-y)/z,nx=sx-W/2-wx*nz,ny=sy-H/2-wy*nz;
+ if(now){cam.z.jump(nz);cam.x.jump(nx);cam.y.jump(ny)}else{cam.z.set(nz,.4,1);cam.x.set(nx,.4,1);cam.y.set(ny,.4,1)}kick()}
+stage.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,cam.z.v*Math.exp(-e.deltaY*.01),true);
+ else{const B=bounds();cam.x.jump(Math.min(B.x1,Math.max(B.x0,cam.x.v-e.deltaX)));cam.y.jump(Math.min(B.y1,Math.max(B.y0,cam.y.v-e.deltaY)));kick()}},{passive:false});
+document.getElementById('zIn').onclick=()=>zoomAt(W/2,H/2,cam.z.t*1.3);
+document.getElementById('zOut').onclick=()=>zoomAt(W/2,H/2,cam.z.t/1.3);
+document.getElementById('zFit').onclick=()=>fit();
+document.getElementById('vAll').onclick=()=>{state.mode='all';layout();fit()};
+document.getElementById('vFocus').onclick=()=>{state.mode='focus';if(state.sel){const s=byId[state.sel];state.exp=s.p==='core'?s.id:s.p&&s.p!=='core'?s.p:state.exp}layout();fit()};
+
+// render loop
+let raf=0,last=0;
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(t){raf=0;const dt=Math.min(.05,last?(t-last)/1000:1/60);last=t;let busy=false;
+ for(const n of NODES){if(!n.x.step(dt))busy=true;if(!n.y.step(dt))busy=true;if(!n.o.step(dt))busy=true;if(!n.sc.step(dt))busy=true}
+ if(!cam.x.step(dt))busy=true;if(!cam.y.step(dt))busy=true;if(!cam.z.step(dt))busy=true;if(!sp.step(dt))busy=true;
+ draw();if(busy||drag||pinch||sd)raf=requestAnimationFrame(tick);else last=0}
+function draw(){const z=cam.z.v,ox=W/2+cam.x.v,oy=H/2+cam.y.v;
+ world.style.transform=`translate(${ox}px,${oy}px) scale(${z})`;
+ const g=24*z;stage.style.backgroundSize=`${g}px ${g}px`;stage.style.backgroundPosition=`${ox}px ${oy}px`;
+ for(const n of NODES){const o=Math.max(0,Math.min(1,n.o.v));n.el.style.transform=`translate(${n.x.v}px,${n.y.v}px) translate(-50%,-50%) scale(${n.sc.v})`;n.el.style.opacity=o;
+  if(n.pa){const p=byId[n.p],px=p.x.v,py=p.y.v,cx=n.x.v,cy=n.y.v;let d;
+   if(n.p==='core')d=`M${px},${py}L${cx},${cy}`;else{const L=Math.hypot(px,py)||1,len=Math.hypot(cx-px,cy-py)*.55;d=`M${px},${py}Q${px+px/L*len},${py+py/L*len} ${cx},${cy}`}
+   n.pa.setAttribute('d',d);n.pa.style.opacity=n.p==='core'?1:o*.55}}
+ const m=mobile(),p=sp.v;sheet.style.transform=m?`translateY(${(1-p)*(sheet.offsetHeight+24)}px)`:`translateX(${(1-p)*(sheet.offsetWidth+28)}px)`}
+
+const bar=document.querySelector('.bar');function place(){sheet.style.top=mobile()?'':(bar.offsetHeight+10)+'px'}
+new ResizeObserver(()=>{W=innerWidth;H=innerHeight;place();measure();fit()}).observe(document.body);
+measure();layout();
+NODES.forEach(n=>{n.x.jump(n.x.t);n.y.jump(n.y.t);n.o.jump(n.o.t);n.sc.jump(n.sc.t)});
+fit();cam.x.jump(cam.x.t);cam.y.jump(cam.y.t);cam.z.jump(cam.z.t);draw();
+}
+</script>
+</body>
+</html>
