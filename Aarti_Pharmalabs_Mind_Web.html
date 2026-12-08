@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aarti Pharmalabs Mind Web | Avalon Investments</title>
+<style>
+/* VOICE work: an analyst's map of one company, calm and exact, every figure sourced
+   IDEA an Apple-style spatial canvas: a living mind web you grab, fling and zoom, with a glass detail sheet
+   PICTURE the web itself: company core, branches, leaves, links that grow out of their parent
+   COLOUR white ground, graphite ink, one colour per vertical (v1 blue, v2 green, v3 orange, v4 purple), graphite for cross-cutting
+   TYPE system UI (SF on Apple devices), tight tracking on large type, near-zero on body
+   LAYOUT full-screen canvas under a translucent bar; detail sheet from the right on laptops, from the bottom on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0d);--ink:light-dark(#1d1d1f,#f5f5f7);--mut:light-dark(#6e6e73,#a1a1a6);--hair:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.14));--card:light-dark(#ffffff,#1c1c1e);--fill:light-dark(#f2f2f4,#2c2c2e);--dot:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.09));--mat:light-dark(rgba(255,255,255,.7),rgba(30,30,32,.68));--matx:light-dark(rgba(250,250,252,.82),rgba(28,28,30,.8));--v1:light-dark(#0066cc,#4aa3ff);--v2:light-dark(#178a4c,#3ddc84);--v3:light-dark(#d26400,#ff9f0a);--v4:light-dark(#8944ab,#bf5af2);--nx:light-dark(#48484a,#c7c7cc);--sh:light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(var(--dot) 1px,transparent 1.3px)}
+.stage.grabbing{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.links{position:absolute;left:0;top:0;overflow:visible;width:1px;height:1px;pointer-events:none}
+.links path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.n{position:absolute;left:0;top:0;width:max-content;border:0;padding:0;background:none;cursor:pointer;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.n.off{pointer-events:none}
+.n .in{display:block;transition:transform .12s ease-out,box-shadow .2s;border-radius:999px}
+.n:active .in{transform:scale(.96)}
+.panning .n:active .in{transform:none}
+.n:focus-visible{outline:none}
+.n:focus-visible .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c,var(--v1))}
+.lf .in{display:flex;align-items:center;gap:8px;max-width:180px;padding:9px 14px 9px 12px;background:var(--card);border:1px solid var(--hair);font-size:14px;line-height:1.25;font-weight:500;text-align:left;box-shadow:0 1px 2px var(--sh)}
+.lf .in i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.lf.sel .in{background:var(--c);color:var(--bg);border-color:transparent}
+.lf.sel .in i{background:var(--bg)}
+.l1 .in{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px 18px 12px 14px;background:var(--card);border:1.5px solid var(--c);border-radius:20px;text-align:left;box-shadow:0 2px 10px var(--sh)}
+.l1 .in i{grid-row:span 2;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.l1 b{font-size:16px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.l1 small{font-size:13px;color:var(--mut);white-space:nowrap}
+.l1.open .in,.l1.sel .in{background:var(--c);color:var(--bg)}
+.l1.open small,.l1.sel small{color:var(--bg);opacity:.85}
+.l1.open .in i,.l1.sel .in i{background:var(--bg)}
+.core .in{width:310px;padding:20px 22px;border-radius:26px;background:var(--ink);color:var(--bg);text-align:left;box-shadow:0 10px 30px var(--sh)}
+.core .h{display:block;margin:0;font-size:26px;line-height:1.05;letter-spacing:-.025em;font-weight:700}
+.core .dsc{display:block;margin:6px 0 14px;font-size:13px;line-height:1.35;opacity:.75}
+.mixl,.kf{text-align:left}.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.mix i{display:block}
+.mixl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;opacity:.9}
+.mixl span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.mixl span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.kf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent)}
+.kf b{display:block;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+.kf span{font-size:13px;opacity:.7}
+.core.sel .in{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink),0 10px 30px var(--sh)}
+.bar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--hair)}
+.bar h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.015em;margin-right:auto;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.seg{display:flex;padding:2px;border-radius:10px;background:var(--fill)}
+.seg button{border:0;background:none;padding:6px 12px;min-height:32px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px var(--sh)}
+.seg button:active{transform:scale(.97)}
+.dock{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--mat);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--hair);box-shadow:0 4px 16px var(--sh)}
+.dock button{width:44px;height:40px;border:0;border-radius:10px;background:none;font-size:20px;cursor:pointer}
+.dock button.t{width:auto;padding:0 12px;font-size:14px;font-weight:500}
+.dock button:active{background:var(--fill);transform:scale(.95)}
+.hint{position:fixed;left:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;font-size:13px;color:var(--mut);padding:8px 12px;border-radius:12px;background:var(--mat);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--hair)}
+.sheet{position:fixed;z-index:6;top:64px;right:12px;bottom:12px;width:min(430px,46vw);display:flex;flex-direction:column;border-radius:22px;background:var(--matx);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);border:1px solid var(--hair);box-shadow:0 20px 60px var(--sh),0 2px 8px var(--sh);will-change:transform}
+.sheet[inert]{visibility:hidden}
+.sh{padding:16px 18px 12px 20px;display:flex;align-items:flex-start;gap:10px;cursor:grab;touch-action:none;border-bottom:1px solid var(--hair)}
+.grip{display:none}
+.sh .tt{flex:1}
+.kick{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--c)}
+.sh h3{margin:0;font-size:24px;line-height:1.1;letter-spacing:-.022em;font-weight:700;text-wrap:balance}
+.x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);font-size:18px;line-height:1;cursor:pointer;color:var(--mut)}
+.x:active{transform:scale(.92)}
+.sb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 24px}
+.sb>*+*{margin-top:16px}
+.lead{margin:0;font-size:16px;line-height:1.5}
+.plain{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.plain b{font-size:13px;color:var(--c)}
+.plain p{margin:2px 0 0;font-size:15px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.st{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--hair)}
+.st span{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.st b{display:block;font-size:20px;letter-spacing:-.02em;font-weight:650;white-space:nowrap;margin-top:2px}
+.st em{display:block;font-style:normal;font-size:13px;color:var(--mut);line-height:1.3}
+figure{margin:0}
+figcaption,.cap{font-size:14px;font-weight:600;margin:0 0 8px}
+.br{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.br span{line-height:1.25}
+.br b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:5.5em}
+.trk{position:relative;height:15px}
+.trk i{position:absolute;left:0;top:0;height:9px;border-radius:5px;background:var(--c)}
+.trk i.g{top:11px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 40%,transparent)}
+.note{margin:6px 0 0;font-size:13px;color:var(--mut);line-height:1.4}
+.cg{display:flex;gap:4px;align-items:flex-end}
+.cc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.cc b{font-weight:600;font-variant-numeric:tabular-nums}
+.cb{height:110px;width:100%;display:flex;align-items:flex-end}
+.cb i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--c) 35%,transparent)}
+.cc.hi .cb i{background:var(--c)}
+.cc span{color:var(--mut);line-height:1.15;text-align:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:6px 8px;border-bottom:1px solid var(--hair);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.wordy td,.wordy th{text-align:left;white-space:normal}
+.flow{list-style:none;margin:0;padding:0;counter-reset:f}
+.flow li{position:relative;padding:0 0 14px 34px;counter-increment:f}
+.flow li::before{content:counter(f);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--bg);font-size:13px;font-weight:700;display:grid;place-items:center}
+.flow li::after{content:"";position:absolute;left:10.5px;top:26px;bottom:2px;width:1px;background:var(--hair)}
+.flow li:last-child::after{display:none}
+.flow b{display:block;font-size:15px}
+.flow span{font-size:14px;color:var(--mut);line-height:1.4}
+.time li::before{content:none}
+.time li{padding-left:76px}
+.time li>i{position:absolute;left:0;top:0;font-style:normal;font-size:14px;font-weight:650;color:var(--c);white-space:nowrap}
+.time li::after{display:none}
+.list{margin:0;padding-left:18px;font-size:15px;line-height:1.5}
+.list li+li{margin-top:6px}
+.list li::marker{color:var(--c)}
+.kids{display:flex;flex-wrap:wrap;gap:6px}
+.kids button{border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:7px 12px;min-height:36px;font-size:14px;font-weight:500;cursor:pointer}
+.kids button:active{transform:scale(.96)}
+.src{font-size:13px;color:var(--mut);line-height:1.45;margin:0;padding-top:12px;border-top:1px solid var(--hair)}
+.src a{color:var(--v1)}
+@media(max-width:860px){.legend{display:none}}
+@media(max-width:640px){.bar h2{font-size:16px}.hint{display:none}.sheet{left:0;right:0;bottom:0;top:auto;width:auto;height:68%;border-radius:22px 22px 0 0;border-bottom:0}.grip{display:block;position:absolute;left:50%;top:6px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--hair)}.sh{padding-top:20px;position:relative}.sb{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}.core .in{width:280px}}
+@media(prefers-reduced-transparency:reduce){.bar,.dock,.hint,.sheet{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){.sheet,.bar,.dock{border-color:var(--ink)}.lf .in{border-color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.n .in,.seg button,.kids button{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://avaloninvestments.in" target="_blank" rel="noopener">Avalon Investments</a><span class="bsep" aria-hidden="true"></span><h2 id="hTitle"></h2>
+  <div class="legend" id="legend" aria-hidden="true"></div>
+  <div class="seg" role="group" aria-label="View"><button id="vFocus" aria-pressed="true">Focus</button><button id="vAll" aria-pressed="false">Whole web</button></div>
+</header>
+<div class="stage" id="stage"><div class="world" id="world"><svg class="links" id="links" aria-hidden="true"></svg></div></div>
+<div class="hint">Tap a node to open it. Drag to move, pinch or ⌘-scroll to zoom.</div>
+<div class="dock" role="group" aria-label="Zoom"><button id="zOut" aria-label="Zoom out">−</button><button id="zIn" aria-label="Zoom in">+</button><button id="zFit" class="t">Fit</button></div>
+<aside class="sheet" id="sheet" role="dialog" aria-labelledby="sTitle" inert>
+  <div class="sh" id="sHead"><span class="grip"></span><div class="tt"><p class="kick" id="sKick"></p><h3 id="sTitle"></h3></div><button class="x" id="sClose" aria-label="Close">×</button></div>
+  <div class="sb" id="sBody"></div>
+</aside>
+<script>
+{
+const COMPANY={
+ name:'Aarti Pharmalabs',short:'Aarti Pharmalabs',
+ desc:'Makes caffeine for drinks companies, active ingredients for generic medicines, and contract-made ingredients for drug innovators.',
+ legend:[['Caffeine & xanthines','v1'],['API & intermediates','v2'],['CDMO','v3'],['Cross-cutting','nx']],
+ mix:[{label:'Xanthines',pct:44,c:'v1'},{label:'API',pct:33,c:'v2'},{label:'CDMO',pct:15,c:'v3'},{label:'Other',pct:7,c:'nx'}],
+ kf:[['2,161','TTM revenue, Rs cr'],['256','TTM PAT, Rs cr'],['10,217','Market cap, Rs cr']]};
+const SRC='Q2 FY27 results filing and investor presentation (28 and 29 October 2026), earnings call transcripts, FY26 annual report.';
+const NODES=[
+{id:'core',p:null,label:'Aarti Pharmalabs',d:{t:'Aarti Pharmalabs Ltd',lead:'Aarti has three businesses that share a chemistry base. Caffeine and related products earn the most, generic ingredients are recovering from a weak FY26, and most of the growth capex is going into contract manufacturing for innovators. Capex was about Rs 800 cr across FY25 and FY26, so the question now is how quickly that capacity turns into earnings and cash.',
+ stats:[['Market cap','Rs 10,217 cr','Rs 1,126.70, 7 Dec 2026'],['H1 FY27 revenue','Rs 1,146 cr','+42.5% YoY'],['H1 FY27 EBITDA','Rs 268 cr','23.4%, excl. currency'],['H1 FY27 PAT','Rs 148 cr','vs Rs 67 cr restated'],['H1 FY27 OCF','Rs 30 cr','vs Rs 97 cr'],['Net debt / equity','0.36x','0.32x in March']],
+ bars:[{t:'Standalone revenue by business, FY26 (Rs cr)',r:[['Xanthines',792,701,'792 (44%)'],['API & int.',601,703,'601 (33%)'],['CDMO',276,208,'276 (15%)'],['Other sales',129,159,'129 (7%)']],n:'Thin bar is FY25. Xanthine FY26 and CDMO are company figures. API, other sales and xanthine FY25 are derived from the disclosed mix. Other sales are trading, export incentives and scrap.'},
+ {t:'Latest quarter by business, Q2 FY27 (Rs cr)',r:[['Xanthines',306,213,'306'],['API & int.',184,163,'184'],['CDMO',80,42,'80']],n:'Derived: disclosed share times standalone revenue. Thin bar is Q2 FY26, whose shares left out other sales, so last year is slightly overstated and growth slightly understated.'}],
+ time:[['1984','Aarti Organic, the original company, is incorporated'],['2001','First API unit at Dombivli; caffeine unit starts'],['2008','USFDA and EU GMP audits cleared at Tarapur Unit 4'],['2022','Pharma business demerged from Aarti Industries; Atali land bought'],['2023','USFDA approval for Dombivli; caffeine capacity raised to 5,000 tonnes'],['2025','Atali greenfield site commissioned'],['2026','New 3,600 tonne Tarapur block commissioned at the end of June; nameplate 9,600 tonnes a year']],src:SRC}},
+
+{id:'x',p:'core',label:'Caffeine & xanthines',s:'Rs 792 cr, 44% of FY26',c:'v1',a:180,d:{lead:'India\'s largest maker of caffeine and its chemical relatives, with 15 to 20% of the world market. Nameplate capacity has just risen from 6,000 to 9,600 tonnes a year with a new 3,600 tonne block, commissioned at the end of June 2026. Management describes the business as the cash cow.',stats:[['FY26 revenue','Rs 792 cr','+13% (FY25 derived)'],['H1 FY27 revenue','~Rs 611 cr','derived'],['Nameplate','9,600 t','a year'],['Running at','~7,000 t','management, Oct 2026']],src:SRC}},
+{id:'x1',p:'x',label:'What it is',d:{plain:'Caffeine is bought by two kinds of customer. Beverage and nutrition companies use it in bulk as an ingredient. Drug makers buy pharma-grade caffeine and its close chemical relatives, which go into asthma and lung-disease medicines. Both groups audit and approve a plant before buying, then re-order year after year. The product is not patented, so suppliers compete on cost, certification and reliability of supply. Most of the world\'s capacity is in China, which gives a large non-Chinese plant value to buyers who want a second source.',lead:'Aarti makes caffeine and its related xanthine compounds (theophylline, aminophylline and etophylline) in two dedicated plants at Tarapur. About two thirds of volume goes to beverage customers and the rest to pharma, nutrition and spot buyers. Raw material cost is largely passed through to customers, so revenue moves with input prices and earnings depend more on volume, utilisation and product mix. The same site makes sulphur-based allied chemicals, which are sold on.'}},
+{id:'x2',p:'x',label:'Products & end use',d:{bars:[{t:'Volume by customer, H1 FY27',r:[['Beverages',67,68,'67%'],['Others',33,32,'33%']],n:'Thin bar is FY26. Others are pharma, nutrition and spot buyers.'}],list:['The finished products are caffeine and the related ingredients that go into breathing medicines.','Allied products are sulphur-based chemicals sold into dyes, perfumes and polymers.','Q2 FY27 revenue held up mainly because allied sales rose. On the derived split, xanthine sales were flat on Q1.','Pharma-grade filings for the US and Europe are complete, and pharma grade is the higher-margin mix management wants more of.'],src:SRC}},
+{id:'x3',p:'x',label:'Revenue',d:{bars:[{t:'Revenue (Rs cr)',r:[['FY26',792,701,'792 (+13%)'],['Q1 FY27',305,null,'305'],['Q2 FY27',306,null,'306']],n:'Thin bar is FY25, derived. FY27 quarters are derived from the disclosed share.'}],tables:[{t:'Margins stated by management',w:1,h:['Measure','Statement'],r:[['Gross or EBITDA margin','No figure given. Management declined to guide, because raw material pass-through moves the percentage (August 2026)'],['Ranking','Below CDMO, close to API (August 2025)']]}],list:['EBITDA and PAT are not shown because the company reports one segment and does not give segment margins (August 2025 call).'],src:SRC}},
+{id:'x4',p:'x',label:'Capacity',d:{tables:[{t:'Volume against nameplate (tonnes a year)',h:['Period','Tonnes','Of 9,600'],r:[['FY26 actual','~6,000','~63%'],['FY27 guide','6,900 to 7,200','72 to 75%'],['Running now','~7,000','~73%'],['FY28 guide','7,500 to 8,000','78 to 83%'],['2-year target','~8,600','~90%']],n:'FY27 applies management\'s 15 to 20% volume growth to about 6,000 tonnes. The 90% target is management\'s, and 90% of 9,600 is about 8,640 tonnes. Management also cited about 8,800 tonnes as the highest level.'}],list:['The existing plants hold 6,000 tonnes and the new Tarapur block adds 3,600, which is 37.5% of the total.','The expansion cost about Rs 210 cr. The finished-product line is running, and the in-house input section should be complete by the end of FY27.','No further caffeine capex is planned for the next few years.','It was first promised for the end of FY25, so it came more than a year late.'],src:SRC+' Company press release, 3 July 2026.'}},
+{id:'x5',p:'x',label:'Market position',d:{stats:[['World share','15 to 20%','target 20 to 25%'],['World market','$1.6 bn','2025, LP Information'],['Market growth','7.5% a year','to 2031, LP Information']],list:['World share is a volume figure from management. The $1.6 bn market size is a third-party value estimate with no stated scope, so the two should not be read together.','Management puts China at roughly 80 to 90% of competing capacity. It also says China withdrew an export rebate of 11 to 13%, which it sees as lasting support for price, and that Chinese product pays US duties that Indian product does not.','On rank, the presentation says third-largest capacity in the world, while management says second on the calls.'],src:SRC}},
+{id:'x6',p:'x',label:'Outlook',d:{lead:'Volume growth looks reasonably visible. Price is what could swing it.',stats:[['FY27 guide, Rs cr','900 to 1,100','given in August'],['H1 FY27, Rs cr','~611','already booked'],['Full capacity, Rs cr','1,400 to 1,500','if prices stay high']],list:['The Rs 900 to 1,100 cr FY27 range looks dated: at the H1 pace the year ends near Rs 1,200 cr.','Management sees roughly half of the price rise as lasting and half as temporary.','More of the new tonnage will go to the spot market, and management expects EBITDA here to grow more slowly than revenue.','It expects absolute margin to hold through FY28 and gave no view beyond that.','About 5% of Q2 sales was held up by shipping delays and should fall into Q3.'],src:SRC}},
+
+{id:'a',p:'core',label:'API & intermediates',s:'~Rs 601 cr, 33% of FY26',c:'v2',a:0,d:{lead:'Active ingredients for generic medicines, tilted towards cancer drugs and steroids. FY26 revenue fell about 15% as launch-year sales faded and prices dropped, and Q2 FY27 brought a volume-led recovery.',stats:[['FY26 revenue','~Rs 601 cr','-15%, derived'],['Q2 FY27 revenue','~Rs 184 cr','+15% QoQ, derived'],['Products','61 APIs','9 in development'],['US filings','60','44 in Europe']],src:SRC}},
+{id:'a1',p:'a',label:'What it is',d:{plain:'An active pharmaceutical ingredient (API) is the molecule that does the therapeutic work in a medicine. The chain runs from basic chemicals, to intermediates, to the API, to the finished tablet made by the drug company. Generic drug makers buy the API from specialist suppliers and name them in their own approval filings, so changing supplier later means more regulatory work. That makes plant approvals from the USFDA and European regulators important. After a patent expires, many manufacturers file for the same molecule and prices fall over the following years, so an API maker has to keep adding newly off-patent products.',lead:'Aarti sells APIs for generic medicines, with a tilt to cancer drugs and steroids. Intermediates are the earlier chemical steps of the same synthesis. They share plants with CDMO, and CDMO gets first call on that capacity, so management is not pushing intermediate sales and the segment is largely API.'}},
+{id:'a2',p:'a',label:'Markets',d:{bars:[{t:'Sales by market type, H1 FY27',r:[['Regulated',57,52,'57%'],['Rest of world',25,35,'25%'],['Non-regulated',18,13,'18%']],n:'Thin bar is FY26. Regulated markets pay better.'},{t:'Geography, H1 FY27',r:[['Export',52,56,'52%'],['Domestic',48,44,'48%']]}],list:['The main therapy areas are heart, cancer, asthma, diabetes and skin.','The top 10 products make up 60 to 70% of API sales, and competition comes from both Chinese and Indian makers.'],src:SRC}},
+{id:'a3',p:'a',label:'Revenue & margins',d:{bars:[{t:'Revenue (Rs cr)',r:[['FY26',601,703,'601 (-15%)'],['Q1 FY27',160,null,'160'],['Q2 FY27',184,null,'184']],n:'All derived. Thin bar is FY25. Management quoted about 600 and 700 for the two years. Some participants on the calls use 647 and 772, which apply the mix to total revenue including other sales.'}],tables:[{t:'Margins stated by management',w:1,h:['Measure','Statement'],r:[['Gross margin','About 45 to 50% (August 2026)'],['Ranking','Lowest of the three, close to xanthines (August 2025)']]}],list:['EBITDA and PAT are not shown because the company reports one segment and does not give segment margins (August 2025 call).'],src:SRC}},
+{id:'a4',p:'a',label:'Capacity',d:{list:['Reactor capacity of over 1,500 kL is shared across the company, with 14 finishing lines.','The steroid block was expanded by about a third and finished in Q1 FY27, after a six-week shutdown that cost Q1 some sales.','The cancer-drug block is being expanded, with launches expected from FY28.','Management says the plants can support more than Rs 1,000 cr of API revenue without further capex. Q2 annualised is about Rs 735 cr.'],src:SRC}},
+{id:'a5',p:'a',label:'Outlook',d:{stats:[['H2 FY27 base, Rs cr','180 to 200','per quarter'],['Long-term growth','10 to 15%','a year']],lead:'Management wants API to pass its FY25 level this year. Whether it does depends on which FY25 figure is used.',tables:[{t:'FY27 on management\'s run rate (Rs cr)',w:1,h:['Item','Value'],r:[['H1 FY27','~344'],['H2 at 180 to 200 a quarter','360 to 400'],['FY27 implied','704 to 744'],['FY25 on management\'s base','~703: just passes'],['FY25 as quoted by callers','772 to 780: falls short']],n:'Derived. Management accepted the 780 figure in August and said "nearly there".'}],list:['The levers are patent expiries in FY28, second-supplier approvals at existing customers, and cost reduction on current products.'],src:SRC}},
+
+{id:'c',p:'core',label:'CDMO',s:'Rs 276 cr, 15% of FY26',c:'v3',a:90,d:{t:'CDMO and CMO',lead:'Contract development and manufacturing for drug innovators. Revenue has grown from Rs 32 cr in FY22 to Rs 276 cr in FY26, it earns the best margins in the company, and it is taking most of the new capacity.',stats:[['FY26 revenue','Rs 276 cr','+32%'],['Q2 FY27 revenue','~Rs 80 cr','about 2x Q1, derived'],['Customers','23','21 a year ago'],['Projects','59','39 commercial']],src:SRC}},
+{id:'c1',p:'c',label:'What it is',d:{plain:'Contract development and manufacturing (CDMO) serves innovator drug companies that own the molecule and the brand. Aarti develops the chemistry, scales it up, then makes the intermediate or active ingredient for the innovator. Revenue follows the customer\'s drug: small during development and trials, a step up at approval and launch, then recurring for as long as the drug sells. Moving a validated process and plant to another supplier takes time and regulatory work, so supply relationships tend to last. The risk is timing and concentration, because revenue depends on a few customers\' approvals and launches.',lead:'CDMO covers process development and scale-up, and CMO is the commercial supply that follows. Aarti usually joins late, when the drug is in final trials or already on sale. That lowers the failure risk but means lower margins than early-stage research work. Management ranks CDMO as the highest-margin business in the company.'}},
+{id:'c2',p:'c',label:'Revenue & margins',d:{cols:[{t:'Revenue (Rs cr)',r:[['FY22',32],['FY23',93],['FY24',161],['FY25',208],['FY26',276]]}],tables:[{t:'Margins stated by management',w:1,h:['Measure','Statement'],r:[['Gross margin','About 60 to 65% on commercial small-molecule work (August 2026)'],['Ranking','Highest of the three (August 2025)']]}],list:['EBITDA and PAT are not shown because the company reports one segment and does not give segment margins (August 2025 call).'],src:SRC}},
+{id:'c3',p:'c',label:'Pipeline',d:{tables:[{t:'Projects and customers',h:['Date','Customers','Commercial','In dev.'],r:[['FY23','12','13','13'],['FY24','16','21','19'],['FY25','21','33','27'],['Q2 FY26','21','39','20'],['FY26','21','35','19'],['Q2 FY27','23','39','20']],n:'Commercial and development stage are both at the customer\'s end.'}],list:['Commercial projects are unchanged from a year ago at 39, so growth is coming from bigger orders and not from more projects.','Management says the list churns, with failed drugs dropping out and new ones joining.','The work covers blood pressure, pain, cancer and nervous-system drugs. Some projects have moved over from China, though each is small.'],src:SRC}},
+{id:'c4',p:'c',label:'Capacity',d:{tables:[{t:'Atali site, Gujarat',w:1,h:['Block','Status'],r:[['Block 1, ~440 kL, about Rs 450 cr','Main line running. Smaller line in trial batches in October; accounting completion due Q3 FY27'],['Block 2, ~405 kL, Rs 149 cr','Ground broken. Commercial in H2 FY28. Dedicated to 3 to 4 projects'],['Block 2 extension, 200 kL','Building will be ready for it; equipment not ordered']]}],list:['Innovator customers have audited and approved the site. It makes intermediate steps, so no USFDA audit is required.','Vapi adds about 600 kL, partly used for CDMO. Management expects Rs 250 to 300 cr of revenue from one dedicated block.','Management\'s expected sales per rupee of capex came down from 1.5x to 2x in May to 1.2x to 1.4x in October.'],src:SRC}},
+{id:'c5',p:'c',label:'Customers',d:{list:['The 23 customers include large pharma, innovators and biotech companies, and none is named.','About 80% of CDMO sales came from 7 to 8 projects, per the February 2026 call, and 10 to 12 projects should deliver Rs 700 to 800 cr of the Rs 1,000 cr goal.','Customers take one or two deliveries a year and pay no advance, so Aarti funds the inventory.'],src:SRC}},
+{id:'c6',p:'c',label:'Outlook',d:{lead:'FY27 guidance needs a very strong second half.',stats:[['FY27 guidance','+40 to 50%','Rs 386 to 414 cr'],['H1 FY27','~Rs 117 cr','derived'],['H2 needed, Rs cr','269 to 297','derived']],list:['H2 FY26 was about Rs 197 cr, so H2 has to grow roughly 37 to 51%. The best quarter so far is Rs 155 cr (Q4 FY26), and that included Rs 49 cr that slipped from Q3.','The Rs 1,000 cr goal was set in 2025 for 3 to 4 years out and is now FY29 or FY30, "one year here or there" in management\'s words.','For newer and more complex drug types, the lab should be ready by the end of FY27, with customer work from FY28 and no revenue guidance.','On record, FY25 growth was first guided at 40 to 50% and came in near 25%, while FY26 was guided at 30 to 40% and delivered 32%.'],src:SRC}},
+
+{id:'mo',p:'core',label:'Markets & moat',s:'61% export in H1 FY27',c:'nx',a:225,d:{lead:'Over 500 customers in more than 50 countries. The edge is that Aarti owns more of the production chain than most rivals and runs plants that regulators and innovators have already approved.',src:SRC}},
+{id:'mo1',p:'mo',label:'Geography',d:{bars:[{t:'Export share, H1 FY27',r:[['Company',61,56,'61%'],['Xanthines',68,57,'68%'],['API & int.',52,56,'52%']],n:'Thin bar is FY26.'}],list:['No single customer is 10% or more of revenue. US exposure was put at 8 to 10% on the August 2025 call, and Europe is larger.'],src:SRC}},
+{id:'mo2',p:'mo',label:'Value chain',d:{flow:[['Basic inputs','Urea, methanol-based inputs, sulphur and solvents'],['Building blocks','Made in house for most products'],['Caffeine or intermediate','Tarapur Units 3, 5 and 6 for caffeine and related products; Vapi, Dombivli, Tarapur Unit 4 and Atali for API, intermediates and CDMO'],['Finished ingredient','Tarapur Unit 4, Dombivli and Vapi for API; Unit 5 for caffeine'],['Customer','Drinks brands, generic drug makers, innovators']],list:['The company says it is free of Chinese inputs in xanthines. In FY24 its in-house input plant was ready but not run continuously, because Chinese prices were very low. Integration works as insurance more than as a permanent cost edge.'],src:SRC}},
+{id:'mo3',p:'mo',label:'Entry barriers',d:{list:['Three units are USFDA approved, with EU, Korean and Mexican clearances as well, and the company holds 60 filings in the US and 44 in Europe.','Beverage customers qualify suppliers slowly and rarely switch.','Specialist blocks handle cancer drugs, steroids and hazardous reactions.','The weak spot is basic caffeine sold on the spot market, which stays a price-driven commodity.'],src:SRC}},
+{id:'mo4',p:'mo',label:'Raw materials',d:{tables:[{t:'Input costs and pass-through',w:1,h:['Business','What happened'],r:[['Xanthines','Inputs rose 50 to 100% at the peak, easing to 25 to 50% above normal by July. Large contracts pass it on'],['CDMO','Reasonably passed on'],['API & int.','Hard to pass on for existing orders. New quotes use revised costs']],n:'West Asia conflict, 2026, per management.'}],list:['Pass-through protects the rupee margin but not the percentage: higher input prices lift revenue and dilute the margin.','Company gross margin was about 51% in Q2 and 56% in Q1 on the reported accounts, and management guides to around 50%.'],src:SRC}},
+{id:'mo5',p:'mo',label:'Sites & capacity',d:{tables:[{t:'Seven plants, four locations',w:1,h:['Site','What it makes','Capacity and use'],r:[
+['Tarapur Units 3 and 5','Caffeine and related asthma-drug ingredients (two dedicated plants)','9,600 t a year since the 3,600 t block was commissioned at the end of June 2026. Running at about 7,000 t, or ~73% (management, Oct 2026)'],
+['Tarapur Unit 6','Inputs for the xanthine chain, plus specialty and allied products','Not disclosed'],
+['Tarapur Unit 4','API and CDMO API: steroid and cancer-drug blocks. USFDA, EU GMP, EDQM, Korea, Mexico and Brazil approved','Steroid block up by about a third in Q1 FY27. More cancer-drug capacity planned in FY27. No kL figure given'],
+['Dombivli Unit 1','API, intermediates, CDMO. USFDA approved','Not disclosed by plant'],
+['Vapi Unit 2','API, intermediates, CDMO, plus the custom synthesis division. USFDA approved','Not disclosed by plant. A semi-commercial block was expanded in 2024'],
+['Atali, Gujarat','Intermediates and CDMO only','Block 1 about 440 kL: first phase running, second phase in trial batches in October, capitalisation due Q3 FY27. Block 2 about 405 kL due H2 FY28. Site can scale to 8 to 10 times Phase 1']],
+n:'Company-wide reactor capacity is 1,500+ kL (Q3 FY26 deck), up from 1,100+ kL in FY25 before Atali. The company does not publish kL by plant for Dombivli, Vapi or Tarapur Units 4 and 6. The FY26 annual report still shows the xanthine plan as 9,000 t; the June 2026 press release and the Q1 FY27 deck give the final figure of 9,600 t.'}],
+list:['Tarapur is mainly the caffeine site, though Unit 4 there is the most heavily approved API and CDMO plant.','API and CDMO work is spread across Tarapur Unit 4, Dombivli and Vapi, and Atali is the only site that does intermediates and CDMO alone.','API utilisation is not disclosed. Q2 annualised API revenue of about Rs 735 cr against capacity for more than Rs 1,000 cr implies use of about 73% or less (derived).'],src:SRC+' FY26 annual report; press release, June 2026.'}},
+
+{id:'st',p:'core',label:'Structure & people',s:'Promoters 39.66%',c:'nx',a:315,d:{lead:'A Gogri family company, demerged from Aarti Industries in 2022. Promoters sold stock in September 2026, part of their holding is pledged for personal use, and the CFO has changed.',src:'Exchange shareholding and insider trading disclosures; Q2 FY27 results filing.'}},
+{id:'st1',p:'st',label:'Group structure',d:{flow:[['Aarti Pharmalabs','Listed company. Runs all seven plants'],['Aarti USA and Aarti Pharmachem','100% owned. Small: Rs 7.6 cr revenue in H1 FY27'],['Ganesh Polychem, 50%','Joint venture. Added Rs 14.3 cr to H1 FY27 profit']],list:['Ganesh Polychem moved to one-line accounting from April 2025, and a US trading business moved to Aarti Industries. Consolidated FY26 revenue is therefore not comparable with FY25.'],src:SRC}},
+{id:'st2',p:'st',label:'Management',d:{list:['Rashesh Gogri: Chairman and Managing Director.','Hetal Gogri Gala: Executive Director.','Vibha Thakkar: CFO from 31 October 2026, previously at NOCIL. She replaces Piyush Lakhani, who resigned for another role.','A Chief Scientific Officer, CTO and COO are now in place.','Chandrakant Gogri, Chairman Emeritus and a promoter, died on 15 November 2026.'],src:'Q2 FY27 results filing and annexures; earnings call transcripts.'}},
+{id:'st3',p:'st',label:'Ownership',d:{tables:[{t:'Shareholding (%)',h:['Holder','Dec 25','Mar 26','Jun 26','Sep 26'],r:[['Promoter','43.10','43.08','42.86','39.66'],['FII','7.68','8.39','8.17','8.15'],['DII','7.66','7.41','7.22','8.40'],['Public','41.54','41.11','41.74','43.78']]}],list:['The promoter group sold about 31 lakh shares for Rs 251 cr between June and September 2026, mostly at about Rs 819 on 18 and 21 September.','11.98% of promoter shares are now pledged, against almost none a year ago, and a March 2026 filing gives the purpose as personal use.','LIC holds 4.72%, down from 5.27% a quarter earlier.'],src:'Exchange shareholding data, insider trading and pledge disclosures.'}},
+{id:'st4',p:'st',label:'Accounting checks',d:{lead:'Audit opinions have been clean for four years, but four points deserve a closer look.',list:['A long-dated dollar currency contract, running to March 2030, was left out of the FY25 accounts. It cost Rs 29.7 cr in FY26, and H1 FY26 has been restated.','Gujarat has demanded Rs 25 cr of stamp duty plus Rs 34.5 cr in penalties on the 2022 demerger. Rs 2 cr is provided and Rs 57.5 cr is contingent, and the company has gone to the High Court.','A Rs 7.8 cr loan to Aarti Ventures, which is linked to the promoters, has no repayment schedule.','Bank statements on stock and debtors did not match the books in FY26, which the company attributes to valuation and cut-off differences.'],src:'Q2 FY27 results filing; FY26 annual report and audit report.'}},
+{id:'st5',p:'st',label:'Credit rating',d:{stats:[['Credit rating','AA-','per company'],['Borrowings','Rs 836 cr','Sep 2026, ex leases'],['Short-term share','81%','Rs 677 cr']],list:['Borrowings were Rs 396 cr in March 2025 and Rs 686 cr in March 2026. Most of the rise in H1 FY27 is short-term debt funding working capital.'],src:SRC}},
+
+{id:'fi',p:'core',label:'Financials',s:'TTM EBITDA Rs 500 cr, excl. currency',c:'nx',a:45,d:{lead:'Earnings have recovered sharply from a weak FY26 and TTM PAT is back near the FY25 level. Cash has not followed: H1 operating cash flow was Rs 30 cr against Rs 148 cr of profit.',src:SRC}},
+{id:'fi1',p:'fi',label:'Quarterly trend',d:{cols:[{t:'Standalone revenue (Rs cr)',r:[['Q2<br>FY26',417],['Q3<br>FY26',425],['Q4<br>FY26',580],['Q1<br>FY27',535],['Q2<br>FY27',613]]},{t:'Standalone EBITDA margin, excl. currency (%)',r:[['Q2<br>FY26',17.8],['Q3<br>FY26',24.2],['Q4<br>FY26',23.1],['Q1<br>FY27',24.8],['Q2<br>FY27',22.2]]}],tables:[{t:'Consolidated (Rs cr)',h:['Item','Q2 FY26','Q1 FY27','Q2 FY27'],r:[['Revenue','418','536','610'],['EBITDA','75','133','135'],['PAT','20.5','76.1','71.5'],['PAT margin','4.9%','14.2%','11.7%']],n:'Q2 FY26 is restated. It was first reported at Rs 28 cr PAT. EBITDA excludes currency gains and losses.'}],src:SRC}},
+{id:'fi2',p:'fi',label:'Annual & returns',d:{tables:[{t:'Consolidated (Rs cr)',h:['Item','FY24','FY25','FY26','TTM'],r:[['Revenue','1,853','2,115','1,819','2,161'],['EBITDA','386','464','402','500'],['Margin','20.8%','22.0%','22.1%','23.1%'],['PAT','217','272','175','256'],['PAT margin','11.7%','12.9%','9.6%','11.8%'],['ROCE','15.6%','16.1%','9.7%','12.9%'],['ROE','12.3%','13.7%','8.2%','11.4%']],n:'EBITDA excludes currency gains and losses, as in the quarterly table. As reported, FY26 EBITDA is Rs 369 cr (20.3%) after a Rs 33 cr currency loss, and TTM is Rs 487 cr (22.5%). PAT is as reported. TTM to September 2026 is derived. FY24 and FY25 are not comparable with later periods because of the joint venture change.'}],src:SRC}},
+{id:'fi3',p:'fi',label:'Cash flow',d:{tables:[{t:'Cash flow (Rs cr)',h:['Item','FY24','FY25','FY26','H1 FY27'],r:[['Operating cash','216','330','262','30'],['Capex','156','402','409','143'],['Free cash','61','-72','-147','-113'],['OCF / PAT','100%','121%','150%','20%']],n:'H1 FY27 capex includes Rs 20 cr of development spending.'}],list:['Inventory rose Rs 154 cr and receivables Rs 102 cr in six months. Management puts this down to higher sales and stock built for H2 CDMO deliveries, and says higher inventory will stay.','If the H2 deliveries land, much of the build should reverse by March.'],src:SRC}},
+{id:'fi4',p:'fi',label:'Valuation',d:{lead:'EV/EBITDA is the main measure here. The company mixes API and contract manufacturing and is in a heavy capex phase, so rising depreciation and interest distort P/E.',tables:[{t:'Against its own history',h:['Multiple','Now','3-yr median','5-yr median'],r:[['EV/EBITDA','22.6x','19.0x','19.0x'],['P/E','40x','25.5x','24.8x'],['P/B','4.5x','3.6x','3.6x']],n:'Trailing, consolidated, on the same basis as the medians, which include currency items. Excluding them the EV/EBITDA is 22.1x. EV Rs 11,025 cr.'},{t:'EV / EBITDA on FY29 earnings at today\'s EV',h:['Case','FY29 EBITDA','EV / FY29'],r:[['15% a year','Rs 618 cr','17.8x'],['18% a year','Rs 667 cr','16.5x'],['3-yr and 5-yr median','trailing','19.0x']],n:'Guided growth applied to FY26 standalone EBITDA of Rs 406 cr (consolidated excluding currency: Rs 402 cr), divided into today\'s EV. No further debt assumed. The medians are trailing multiples, so this compares a forward multiple with a trailing one.'}],src:'Market data, 7 December 2026; reported financials.'}},
+{id:'fi5',p:'fi',label:'Peers',d:{tables:[{t:'Listed API and CDMO companies',h:['Company','EV/EBITDA','OPM','ROCE'],r:[['Aarti Pharmalabs','22.6x','22.5%','12.9%'],['Alivus','18.7x','34.4%','24.6%'],['Supriya','20.1x','29.9%','19.3%'],['SMS Pharma','26.4x','19.8%','13.5%'],['Concord','29.4x','34.5%','18.0%'],['Shilpa Medicare','36.0x','27.9%','12.6%']],n:'Trailing, on one common basis that includes currency items.'}],list:['Alivus and Supriya earn higher margins and returns at lower multiples. The premium here rests on CDMO growth.'],src:'Market data, 7 December 2026; reported financials.'}},
+{id:'fi6',p:'fi',label:'Guidance',d:{tables:[{t:'Company guidance',w:1,h:['Item','Guidance'],r:[['Revenue and EBITDA','15 to 18% a year for 3 to 4 years, standalone'],['FY27 EBITDA margin','22 to 25%'],['CDMO','+40 to 50% in FY27; Rs 1,000 cr by FY29 or FY30'],['Xanthine volume','+15 to 20% in FY27'],['API & int.','Rs 180 to 200 cr a quarter in H2'],['FY27 capex','Rs 350 to 400 cr']]}],src:'Earnings calls of 26 May, 10 August and 29 October 2026.'}},
+
+{id:'cc',p:'core',label:'Concall highlights',s:'Latest: 29 October 2026',c:'nx',a:135,d:{lead:'Record revenue, guidance held, and a clear statement that more debt is coming. Over four calls the targets have mostly been kept, while project dates have kept slipping.',src:'Earnings call transcripts, Q3 FY26 to Q2 FY27.'}},
+{id:'cc1',p:'cc',label:'Latest call',d:{t:'Q2 FY27 call, 29 October 2026',stats:[['Revenue','Rs 613 cr','+47%, standalone'],['EBITDA margin','22.2%','24.8% in Q1'],['CDMO growth','40 to 50%','FY27, held']],list:['CDMO sales roughly doubled from Q1, and the FY27 target needs Rs 269 to 297 cr in H2.','Xanthines are running near 7,000 tonnes, with 7,500 to 8,000 guided for FY28.','New plant costs and depreciation arrive in H2, and management expects EBITDA margin to stay within about 1 point of the current level.','FY27 capex is Rs 350 to 400 cr, and in management\'s words "we will need more debt".','The promoter share sale and the stamp duty demand were not addressed on the call.'],src:'Earnings call transcript, 29 October 2026. H2 requirement is derived.'}},
+{id:'cc2',p:'cc',label:'4-quarter trend',d:{tables:[{t:'Scorecard',w:1,h:['Theme','Status'],r:[['CDMO growth','On track, depends on H2'],['Atali ramp-up','Partial, dates slipped'],['Xanthine expansion','Revenue ahead, volume ramp slower'],['API recovery','On track'],['EBITDA','FY26 not delivered; FY27 on track'],['Capex and debt','Partial']]},
+ {t:'CDMO growth',w:1,h:['Quarter','What was said'],r:[['Q3 FY26','FY26 guidance will be met, beating it now difficult. Rs 49 cr stuck in transit. FY27 growth likely 30 to 40%'],['Q4 FY26','FY27 raised to 40 to 50%'],['Q1 FY27','Held. CDMO to reach almost 20% of revenue. Rs 1,000 cr by FY29 or FY30'],['Q2 FY27','Held. Rs 1,000 cr "one year here or there"']],n:'FY26 delivered 32%. H1 FY27 is about Rs 117 cr, up at least 48%.'},
+ {t:'Atali ramp-up',w:1,h:['Quarter','What was said'],r:[['Q3 FY26','Start-up problems, fixed by end of Q4'],['Q4 FY26','Largely resolved. Customer audits cleared. Fully running by June'],['Q1 FY27','Both phases fully running in Q2'],['Q2 FY27','Second phase in trial batches. Full use in H2']],n:'The date was pushed out on each call. The original target was Q4 FY25.'},
+ {t:'Xanthine expansion',w:1,h:['Quarter','What was said'],r:[['Q3 FY26','Mechanical completion by March. 85 to 90% use by FY28'],['Q4 FY26','New capacity by end June. Rs 1,000 cr revenue possible in FY27'],['Q1 FY27','Commissioned. Rs 900 to 1,100 cr in FY27. Above 80% use by FY28'],['Q2 FY27','Ramp-up of the new plant to be complete by end FY27, with the project fully capitalised. FY28 volume 7,500 to 8,000 tonnes. Utilisation of the 9,600 tonne capacity to build gradually to about 90% over two years, with about 8,800 tonnes cited as the highest level; full utilisation is not planned']],n:'H1 FY27 revenue is about Rs 611 cr. The FY28 volume implies 78 to 83% use of 9,600 tonnes, below the 85 to 90% first guided and close to the "above 80%" given in August.'},
+ {t:'API recovery',w:1,h:['Quarter','What was said'],r:[['Q3 FY26','A couple more quarters to reach Rs 200 cr a quarter'],['Q4 FY26','Will surpass FY25 revenue in FY27'],['Q1 FY27','"Nearly there", may not cross. Rs 170 to 190 cr a quarter'],['Q2 FY27','Expects to cross. Rs 180 to 200 cr a quarter in H2']],n:'Q2 FY27 was about Rs 184 cr, led by volume.'},
+ {t:'EBITDA',w:1,h:['Quarter','What was said'],r:[['Q3 FY26','FY26 cut to marginal growth, from 12 to 15% at the start of the year'],['Q4 FY26','15 to 18% a year for 3 to 4 years. Margin will not fall below 20%'],['Q1 FY27','FY27 margin 22 to 25%'],['Q2 FY27','On track for all guidance']],n:'FY26 standalone EBITDA fell 5% to Rs 406 cr. H1 FY27 is up 59% with a 23.4% margin.'},
+ {t:'Capex and debt',w:1,h:['Quarter','What was said'],r:[['Q3 FY26','Net debt to equity of 0.30 to 0.35 by March'],['Q4 FY26','About Rs 400 cr in FY27. Capex eases from FY28'],['Q1 FY27','Rs 149 cr for Atali Block 2'],['Q2 FY27','Rs 350 to 400 cr in FY27. More debt needed. More blocks to be decided next year']],n:'March came in at 0.32x, as guided. September was 0.36x.'}],src:'Earnings call transcripts. Status is analytical judgement.'}},
+
+{id:'w',p:'core',label:'What to watch',s:'Q3 FY27 is the next test',c:'nx',a:270,d:{lead:'The second half decides the year: CDMO deliveries, cash release from working capital, and whether margins hold as new plant costs come in.',src:SRC}},
+{id:'w1',p:'w',label:'Next 2 quarters',d:{tables:[{t:'Checklist for Q3 and Q4 FY27',w:1,h:['What to watch','Healthy read'],r:[['CDMO revenue','Above Rs 120 cr in Q3'],['EBITDA margin','22% or more after new plant costs'],['Operating cash flow','Above Rs 200 cr for FY27'],['Atali Block 1','Fully capitalised in Q3 and in use'],['Xanthine volume','About 600 tonnes a month'],['API revenue','Rs 190 cr or more a quarter'],['Borrowings','Below Rs 950 cr in March'],['Promoter stake and pledge','No further sales or pledges']],n:'Healthy reads are analytical judgement, not company guidance.'}]}},
+{id:'w2',p:'w',label:'Bull case',d:{list:['CDMO reaches about Rs 400 cr in FY27 and Block 2 starts on time, making Rs 1,000 cr by FY29 credible.','Chinese price support lasts while the new caffeine capacity fills.','Capex eases from FY28, fixed costs spread over more sales, and free cash flow turns positive.','API passes its old high as cancer-drug launches begin in FY28.'],src:'Analytical view based on company disclosures.'}},
+{id:'w3',p:'w',label:'Risks',d:{list:['The second half carries the year, and one delayed CDMO shipment can move a quarter. Rs 49 cr slipped this way in Q3 FY26.','Free cash flow has been negative for three periods running, with short-term debt funding the inventory.','Management itself treats about half of the caffeine price rise as temporary, and the new tonnes go to the spot market.','Atali and the caffeine expansion both came more than a year late, and FY26 EBITDA missed its opening guidance.','On governance, promoter selling, personal pledges, a CFO change and an omitted currency contract all fall within about nine months.','At 22 to 23x EBITDA the valuation leaves little room for a weak H2.'],src:SRC}}
+];
+const C={v1:'var(--v1)',v2:'var(--v2)',v3:'var(--v3)',v4:'var(--v4)',nx:'var(--nx)'};
+const byId={};NODES.forEach(n=>byId[n.id]=n);
+const kidsOf=id=>NODES.filter(n=>n.p===id);
+const L1=kidsOf('core');
+NODES.forEach(n=>{n.br=n.p==='core'?n.id:(n.p&&n.p!=='core'?n.p:null);n.col=n.id==='core'?'var(--ink)':C[byId[n.br].c]});
+
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+class S{constructor(v,pos){this.v=v;this.t=v;this.vel=0;this.pos=pos;this.cfg(.4,1)}
+ cfg(r,d){this.k=(2*Math.PI/r)**2;this.c=4*Math.PI*d/r}
+ set(t,r=.4,d=1,vel){this.t=t;this.cfg(r,d);if(vel!=null)this.vel=vel}
+ jump(v){this.v=this.t=v;this.vel=0}
+ step(dt){if(RM.matches&&this.pos){this.jump(this.t);return true}
+  const n=Math.ceil(dt/.004),h=dt/n;for(let i=0;i<n;i++){const a=-this.k*(this.v-this.t)-this.c*this.vel;this.vel+=a*h;this.v+=this.vel*h}
+  const e=this.pos?.05:.001;if(Math.abs(this.vel)<e*4&&Math.abs(this.v-this.t)<e){this.jump(this.t);return true}return false}}
+
+const stage=document.getElementById('stage'),world=document.getElementById('world'),svg=document.getElementById('links'),sheet=document.getElementById('sheet');
+const state={mode:'focus',exp:(L1.find(n=>n.c!=='nx')||L1[0]).id,sel:null};
+const cam={x:new S(0,1),y:new S(0,1),z:new S(.8,1)};
+const sp=new S(0,0);
+let W=innerWidth,H=innerHeight;
+
+document.title=COMPANY.name+' Mind Web | Avalon Investments';document.getElementById('hTitle').textContent=(COMPANY.short||COMPANY.name)+', mapped';
+document.getElementById('legend').innerHTML=COMPANY.legend.map(l=>`<span style="--c:var(--${l[1]})">${l[0]}</span>`).join('');
+// build nodes
+NODES.forEach(n=>{const b=document.createElement('button');b.className='n '+(n.id==='core'?'core':n.p==='core'?'l1':'lf');b.style.setProperty('--c',n.col);b.dataset.id=n.id;b.setAttribute('aria-label',n.label+(n.s?', '+n.s:''));
+ if(n.id==='core'){const k=COMPANY;b.innerHTML=`<span class="in"><span class="h">${k.short||k.name}</span><span class="dsc">${k.desc}</span><span class="mix">${k.mix.map(m=>`<i style="width:${m.pct}%;background:var(--${m.c})"></i>`).join('')}<i style="flex:1;background:color-mix(in srgb,var(--bg) 35%,transparent)"></i></span><span class="mixl">${k.mix.map(m=>`<span style="--c:var(--${m.c})">${m.label} ${m.pct}%</span>`).join('')}</span><span class="kf">${k.kf.map(f=>`<span><b>${f[0]}</b><span>${f[1]}</span></span>`).join('')}</span></span>`}
+ else if(n.p==='core'){b.innerHTML=`<span class="in"><i></i><b>${n.label}</b><small>${n.s}</small></span>`}
+ else b.innerHTML=`<span class="in"><i></i><span>${n.label}</span></span>`;
+ world.appendChild(b);n.el=b;
+ n.x=new S(0,1);n.y=new S(0,1);n.o=new S(n.p&&n.p!=='core'?0:1,0);n.sc=new S(1,0);
+ if(n.p){const pa=document.createElementNS('http://www.w3.org/2000/svg','path');pa.style.stroke=n.p==='core'?'var(--hair)':n.col;svg.appendChild(pa);n.pa=pa}
+ b.addEventListener('click',()=>{if(moved){moved=false;return}tap(n.id)});
+});
+function measure(){NODES.forEach(n=>{n.w=n.el.offsetWidth;n.h=n.el.offsetHeight})}
+
+function visible(n){if(!n.p||n.p==='core')return true;return state.mode==='all'||state.exp===n.p}
+function layout(){
+ const all=state.mode==='all',R1=all?410:300;
+ const tot=NODES.filter(n=>n.p&&n.p!=='core').length;
+ const order=[...L1].sort((a,b)=>a.a-b.a);
+ let acc=-Math.PI*kidsOf(order[0].id).length/tot;
+ const pos={core:[0,0]};
+ order.forEach(p=>{const ks=kidsOf(p.id),w=2*Math.PI*ks.length/tot;let th=all?acc+w/2:p.a*Math.PI/180;
+  pos[p.id]=[Math.cos(th)*R1,Math.sin(th)*R1];p.th=th;
+  ks.forEach((k,j)=>{let a,r;
+   if(all){a=acc+w*(j+.5)/ks.length;r=j%2?760:630}
+   else{const st=110/560;a=th+(j-(ks.length-1)/2)*st;r=j%2?650:540}
+   pos[k.id]=[Math.cos(a)*r,Math.sin(a)*r]});
+  acc+=w});
+ NODES.forEach(n=>{const v=visible(n);let [x,y]=pos[n.id];
+  if(!v){[x,y]=pos[n.p]}
+  const mom=n.p&&n.p!=='core';
+  n.x.set(x,.5,mom&&v?.85:1);n.y.set(y,.5,mom&&v?.85:1);
+  n.o.set(v?1:0,v?.35:.22,1);n.sc.set(v?1:.4,.4,v?.8:1);
+  n.el.classList.toggle('off',!v);n.el.tabIndex=v?0:-1;n.el.setAttribute('aria-hidden',v?'false':'true');
+  n.el.classList.toggle('open',state.mode==='focus'&&state.exp===n.id);
+  n.el.classList.toggle('sel',state.sel===n.id)});
+ document.getElementById('vFocus').setAttribute('aria-pressed',!all);document.getElementById('vAll').setAttribute('aria-pressed',all);
+ kick();
+}
+const mobile=()=>innerWidth<=640;
+function avail(){const top=(document.querySelector('.bar').offsetHeight)+12;let l=16,r=W-16,b=H-70;
+ if(state.sel){if(mobile())b=H-sheet.offsetHeight-12;else r=W-sheet.offsetWidth-28}
+ return{l,t:top,r,b}}
+function bbox(pred){let a=[1e9,1e9,-1e9,-1e9];NODES.forEach(n=>{if(!pred(n))return;const x=n.x.t,y=n.y.t;a[0]=Math.min(a[0],x-n.w/2);a[1]=Math.min(a[1],y-n.h/2);a[2]=Math.max(a[2],x+n.w/2);a[3]=Math.max(a[3],y+n.h/2)});return a}
+function fit(pred=visible){const b=bbox(pred),A=avail(),pad=24;
+ const z=Math.max(.28,Math.min(1.1,Math.min((A.r-A.l-pad*2)/(b[2]-b[0]),(A.b-A.t-pad*2)/(b[3]-b[1]))));
+ const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ax=(A.l+A.r)/2,ay=(A.t+A.b)/2;
+ cam.z.set(z,.55,1);cam.x.set(ax-W/2-cx*z,.55,1);cam.y.set(ay-H/2-cy*z,.55,1);kick()}
+function ensure(n){const A=avail(),z=cam.z.t;const sx=W/2+cam.x.t+n.x.t*z,sy=H/2+cam.y.t+n.y.t*z;let dx=0,dy=0;
+ if(sx<A.l+80)dx=A.l+80-sx;if(sx>A.r-80)dx=A.r-80-sx;if(sy<A.t+40)dy=A.t+40-sy;if(sy>A.b-40)dy=A.b-40-sy;
+ if(dx||dy){cam.x.set(cam.x.t+dx,.5,1);cam.y.set(cam.y.t+dy,.5,1);kick()}}
+
+function tap(id){const n=byId[id];
+ if(n.p==='core'){if(state.mode==='focus'&&state.exp===id&&state.sel===id){state.exp=null;close(false);layout();fit();return}
+  state.mode='focus';state.exp=id;open(id);layout();fit();return}
+ if(n.p&&state.mode==='focus'&&state.exp!==n.p){state.exp=n.p;open(id);layout();fit();return}
+ open(id);layout();requestAnimationFrame(()=>ensure(n));}
+
+// sheet
+const blk=(d,col)=>{let h='';
+ if(d.lead)h+=`<p class="lead">${d.lead}</p>`;
+ if(d.plain)h+=`<div class="plain"><b>In plain words</b><p>${d.plain}</p></div>`;
+ if(d.stats)h+=`<div class="stats">${d.stats.map(s=>`<div class="st">${s[0]?`<span>${s[0]}</span>`:''}<b>${s[1]}</b>${s[2]?`<em>${s[2]}</em>`:''}</div>`).join('')}</div>`;
+ (d.bars||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>Math.max(r[1],r[2]||0)));h+=`<figure><figcaption>${b.t}</figcaption>${b.r.map(r=>`<div class="br"><span>${r[0]}</span><div class="trk">${r[2]!=null?`<i style="width:${r[1]/mx*100}%"></i><i class="g" style="width:${r[2]/mx*100}%"></i>`:`<i style="width:${r[1]/mx*100}%"></i>`}</div><b>${r[3]}</b></div>`).join('')}${b.n?`<p class="note">${b.n}</p>`:''}</figure>`});
+ (d.cols||[]).forEach(b=>{const mx=Math.max(...b.r.map(r=>r[1]));h+=`<figure><figcaption>${b.t}</figcaption><div class="cg">${b.r.map((r,i)=>`<div class="cc${i===b.r.length-1?' hi':''}"><b>${r[2]||r[1]}</b><span class="cb"><i style="height:${r[1]/mx*100}%"></i></span><span>${r[0]}</span></div>`).join('')}</div></figure>`});
+ if(d.flow)h+=`<ol class="flow">${d.flow.map(f=>`<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('')}</ol>`;
+ if(d.time)h+=`<ol class="flow time">${d.time.map(f=>`<li><i>${f[0]}</i><span>${f[1]}</span></li>`).join('')}</ol>`;
+ (d.tables||[]).forEach(t=>{h+=`<figure><figcaption>${t.t}</figcaption><div class="scroll"><table class="${t.w?'wordy':''}"><thead><tr>${t.h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${t.r.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${t.n?`<p class="note">${t.n}</p>`:''}</figure>`});
+ if(d.list)h+=`<ul class="list">${d.list.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ return h};
+function open(id){const n=byId[id],d=n.d;state.sel=id;
+ sheet.style.setProperty('--c',n.col);
+ document.getElementById('sKick').textContent=n.id==='core'?'Company':n.p==='core'?'Branch':byId[n.p].label;
+ document.getElementById('sTitle').textContent=d.t||n.label;
+ let h=blk(d);
+ const ks=kidsOf(id);if(ks.length&&id!=='core')h+=`<div><p class="cap">Explore this branch</p><div class="kids">${ks.map(k=>`<button data-go="${k.id}">${k.label}</button>`).join('')}</div></div>`;
+ if(id==='core')h+=`<div><p class="cap">Branches</p><div class="kids">${L1.map(k=>`<button data-go="${k.id}" style="--c:${k.col}">${k.label}</button>`).join('')}</div></div>`;
+ if(n.p&&n.p!=='core'){const sib=kidsOf(n.p),i=sib.indexOf(n);h+=`<div class="kids">${i>0?`<button data-go="${sib[i-1].id}">← ${sib[i-1].label}</button>`:''}${i<sib.length-1?`<button data-go="${sib[i+1].id}">${sib[i+1].label} →</button>`:''}</div>`}
+ if(d.src)h+=`<p class="src">Source: ${d.src}</p>`;
+ const sb=document.getElementById('sBody');sb.innerHTML=h;sb.scrollTop=0;
+ sheet.removeAttribute('inert');sp.set(1,.38,1);kick()}
+function close(refit=true){state.sel=null;sp.set(0,.32,1);NODES.forEach(n=>n.el.classList.remove('sel'));kick();setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350)}
+document.getElementById('sBody').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)tap(g.dataset.go)});
+document.getElementById('sClose').addEventListener('click',()=>{close();layout()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&state.sel){close();layout()}});
+
+// projection and rubber band (Designing Fluid Interfaces)
+const project=(v,d=.998)=>(v/1000)*d/(1-d);
+const rubber=(o,dim,c=.55)=>(o*dim*c)/(dim+c*Math.abs(o));
+
+// sheet drag
+let sd=null;const sHead=document.getElementById('sHead');
+sHead.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sHead.setPointerCapture(e.pointerId);const m=mobile();sd={m,D:m?sheet.offsetHeight:sheet.offsetWidth+24,s:m?e.clientY:e.clientX,p:sp.v,h:[]};sp.vel=0});
+sHead.addEventListener('pointermove',e=>{if(!sd)return;const c=sd.m?e.clientY:e.clientX,off=c-sd.s+(1-sd.p)*sd.D;let p=1-off/sd.D;if(p>1)p=1+rubber(p-1,1,.3);sp.jump(p);sd.h.push([c,performance.now()]);if(sd.h.length>6)sd.h.shift();kick()});
+sHead.addEventListener('pointerup',e=>{if(!sd)return;const h=sd.h;let v=0;if(h.length>1){const a=h[0],b=h[h.length-1];v=(b[0]-a[0])/Math.max(1,(b[1]-a[1]))*1000}
+ const off=(1-sp.v)*sd.D,proj=off+project(v,.99),shut=proj>sd.D*.35;const vel=-v/sd.D;
+ if(shut){state.sel=null;sp.set(0,.3,.85,vel);NODES.forEach(n=>n.el.classList.remove('sel'));setTimeout(()=>{if(!state.sel)sheet.setAttribute('inert','')},350);layout()}else sp.set(1,.3,.85,vel);
+ sd=null;kick()});
+
+// canvas pan, pinch, wheel
+const ptr=new Map();let drag=null,pinch=null,moved=false;
+function bounds(){const b=bbox(visible),z=cam.z.v;return{x0:120-W/2-b[2]*z,x1:W-120-W/2-b[0]*z,y0:120-H/2-b[3]*z,y1:H-120-H/2-b[1]*z}}
+const clampR=(v,a,b,dim)=>v<a?a-rubber(a-v,dim):v>b?b+rubber(v-b,dim):v;
+stage.addEventListener('pointerdown',e=>{moved=false;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===1){drag={sx:e.clientX,sy:e.clientY,ox:cam.x.v,oy:cam.y.v,h:[[e.clientX,e.clientY,performance.now()]],on:false};cam.x.jump(cam.x.v);cam.y.jump(cam.y.v)}
+ else if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:cam.z.v};drag=null;moved=true}});
+addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&ptr.size===2){const [a,b]=[...ptr.values()];zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,true);return}
+ if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ if(!drag.on&&Math.hypot(dx,dy)>8){drag.on=true;moved=true;stage.classList.add('grabbing','panning')}
+ if(drag.on){const B=bounds();cam.x.jump(clampR(drag.ox+dx,B.x0,B.x1,W));cam.y.jump(clampR(drag.oy+dy,B.y0,B.y1,H));drag.h.push([e.clientX,e.clientY,performance.now()]);if(drag.h.length>6)drag.h.shift();kick()}});
+function up(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+ if(drag&&drag.on){const h=drag.h,a=h[0],b=h[h.length-1],dt=Math.max(1,b[2]-a[2]);let vx=(b[0]-a[0])/dt*1000,vy=(b[1]-a[1])/dt*1000;
+  if(performance.now()-b[2]>80){vx=0;vy=0}
+  const B=bounds();const tx=Math.min(B.x1,Math.max(B.x0,cam.x.v+project(vx))),ty=Math.min(B.y1,Math.max(B.y0,cam.y.v+project(vy)));
+  cam.x.set(tx,.6,1,vx);cam.y.set(ty,.6,1,vy);kick()}
+ drag=null;stage.classList.remove('grabbing','panning')}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+function zoomAt(sx,sy,nz,now){nz=Math.max(.25,Math.min(2.2,nz));const z=now?cam.z.v:cam.z.t,x=now?cam.x.v:cam.x.t,y=now?cam.y.v:cam.y.t;
+ const wx=(sx-W/2-x)/z,wy=(sy-H/2-y)/z,nx=sx-W/2-wx*nz,ny=sy-H/2-wy*nz;
+ if(now){cam.z.jump(nz);cam.x.jump(nx);cam.y.jump(ny)}else{cam.z.set(nz,.4,1);cam.x.set(nx,.4,1);cam.y.set(ny,.4,1)}kick()}
+stage.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||e.metaKey)zoomAt(e.clientX,e.clientY,cam.z.v*Math.exp(-e.deltaY*.01),true);
+ else{const B=bounds();cam.x.jump(Math.min(B.x1,Math.max(B.x0,cam.x.v-e.deltaX)));cam.y.jump(Math.min(B.y1,Math.max(B.y0,cam.y.v-e.deltaY)));kick()}},{passive:false});
+document.getElementById('zIn').onclick=()=>zoomAt(W/2,H/2,cam.z.t*1.3);
+document.getElementById('zOut').onclick=()=>zoomAt(W/2,H/2,cam.z.t/1.3);
+document.getElementById('zFit').onclick=()=>fit();
+document.getElementById('vAll').onclick=()=>{state.mode='all';layout();fit()};
+document.getElementById('vFocus').onclick=()=>{state.mode='focus';if(state.sel){const s=byId[state.sel];state.exp=s.p==='core'?s.id:s.p&&s.p!=='core'?s.p:state.exp}layout();fit()};
+
+// render loop
+let raf=0,last=0;
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(t){raf=0;const dt=Math.min(.05,last?(t-last)/1000:1/60);last=t;let busy=false;
+ for(const n of NODES){if(!n.x.step(dt))busy=true;if(!n.y.step(dt))busy=true;if(!n.o.step(dt))busy=true;if(!n.sc.step(dt))busy=true}
+ if(!cam.x.step(dt))busy=true;if(!cam.y.step(dt))busy=true;if(!cam.z.step(dt))busy=true;if(!sp.step(dt))busy=true;
+ draw();if(busy||drag||pinch||sd)raf=requestAnimationFrame(tick);else last=0}
+function draw(){const z=cam.z.v,ox=W/2+cam.x.v,oy=H/2+cam.y.v;
+ world.style.transform=`translate(${ox}px,${oy}px) scale(${z})`;
+ const g=24*z;stage.style.backgroundSize=`${g}px ${g}px`;stage.style.backgroundPosition=`${ox}px ${oy}px`;
+ for(const n of NODES){const o=Math.max(0,Math.min(1,n.o.v));n.el.style.transform=`translate(${n.x.v}px,${n.y.v}px) translate(-50%,-50%) scale(${n.sc.v})`;n.el.style.opacity=o;
+  if(n.pa){const p=byId[n.p],px=p.x.v,py=p.y.v,cx=n.x.v,cy=n.y.v;let d;
+   if(n.p==='core')d=`M${px},${py}L${cx},${cy}`;else{const L=Math.hypot(px,py)||1,len=Math.hypot(cx-px,cy-py)*.55;d=`M${px},${py}Q${px+px/L*len},${py+py/L*len} ${cx},${cy}`}
+   n.pa.setAttribute('d',d);n.pa.style.opacity=n.p==='core'?1:o*.55}}
+ const m=mobile(),p=sp.v;sheet.style.transform=m?`translateY(${(1-p)*(sheet.offsetHeight+24)}px)`:`translateX(${(1-p)*(sheet.offsetWidth+28)}px)`}
+
+const bar=document.querySelector('.bar');function place(){sheet.style.top=mobile()?'':(bar.offsetHeight+10)+'px'}
+new ResizeObserver(()=>{W=innerWidth;H=innerHeight;place();measure();fit()}).observe(document.body);
+measure();layout();
+NODES.forEach(n=>{n.x.jump(n.x.t);n.y.jump(n.y.t);n.o.jump(n.o.t);n.sc.jump(n.sc.t)});
+fit();cam.x.jump(cam.x.t);cam.y.jump(cam.y.t);cam.z.jump(cam.z.t);draw();
+}
+</script>
+</body>
+</html>
